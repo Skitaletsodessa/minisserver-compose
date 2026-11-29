@@ -11,11 +11,11 @@
       target:
         entity_id: "switch.living_room_rack"
 - id: "sch_plant_rack1_day_off"
-  alias: "Sch plant_rack1 day OFF 21:00 [sch 4156fabe]"
+  alias: "Sch plant_rack1 day OFF 20:00 [sch 62cf1ce2]"
   mode: "single"
   trigger:
     - platform: "time"
-      at: "21:00:00"
+      at: "20:00:00"
   condition: []
   action:
     - service: "switch.turn_off"
