@@ -1,5 +1,5 @@
 # GENERATED from the schedule service's child-policy snapshot (Task 29) - do not edit; change it in the portal.
-# snapshot checksum: 715cab4941a6767b
+# snapshot checksum: 0ae392b2ad8421ad
 # nastia-tablet-lenovo (192.168.31.30)
 # allow:
 
