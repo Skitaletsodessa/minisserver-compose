@@ -15,3 +15,4 @@
 2026-11-28 03:32 | minisserver | apt | kernel: - | apt: docker-compose-plugin 5.8.0-1~debian.13~trixie>5.8.1-1~debian.13~trixie | containers: - | check: OK
 2026-11-29 11:13 | minisserver | containers | kernel: - | apt: - | containers: immich-redis docker.io/valkey/va, homeassistant ghcr.io/home-assist, relay sha256:168d3a5d10f2, portal-schedules sha256:168d3a5d10f2, portal-gateway sha256:168d3a5d10f2 | check: OK
 2026-12-03 03:31 | minisserver | apt | kernel: - | apt: tailscale 1.104.7>1.106.3 | containers: - | check: OK
+2026-12-05 03:33 | minisserver | apt | kernel: - | apt: openssl-provider-legacy 3.5.9-1~deb13u1>3.5.10-1~deb13u1, libssl3t64 3.5.9-1~deb13u1>3.5.10-1~deb13u1, openssl 3.5.9-1~deb13u1>3.5.10-1~deb13u1, tailscale 1.106.3>1.106.4 | containers: - | check: OK
