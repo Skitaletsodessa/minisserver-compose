@@ -1,5 +1,5 @@
 # GENERATED from the schedule service's child-policy snapshot (Task 29) - do not edit; change it in the portal.
-# snapshot checksum: ff0c2cdc74066c15
+# snapshot checksum: d830247a2dbff016
 # vlad-motorola-edge-50-fusion (192.168.31.60)
 # allow:
 userlocation.googleapis.com
