@@ -532,7 +532,7 @@ class ChildMixin:
             elif closed:
                 rules = []
             else:
-                rules = [{"id": "yt_roblox", "days": [1, 2, 3, 4, 5, 6], "start": "16:00", "end": "19:00", "variables": {"opens": "youtube,roblox"}}]
+                rules = [{"id": "yt_roblox", "days": [1, 2, 3, 4, 5, 6], "start": "16:00", "end": "19:00", "variables": {"opens": "youtube,roblox,minecraft"}}]
             rules, rp = model.validate_rules({"id": eid, "kind": "child_window", "guardrails": guard}, rules)
             probs += rp
             if probs:

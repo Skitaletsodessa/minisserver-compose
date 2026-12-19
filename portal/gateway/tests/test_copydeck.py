@@ -14,7 +14,7 @@ DECK = os.environ.get("COPY_DECK") or os.path.join(os.path.dirname(os.path.dirna
 DEFAULT_VIEW = ("k_", "sch_", "hh_")
 BANNED = [r"\bdns\b", r"snapshot", r"правила применены", r"заблокировано запросов", r"\bip\b", r"\bmac\b", r"\bapi\b", r"\bhttps?\b", r"\btarget\b", r"\bexception\b",
           r"guardrail", r"\bcron\b", r"\brules?\b", r"\bparity\b", r"\bsync\b", r"\bjob\b", r"ошибка \d", r"\bcode\b", r"[a-z]+_[a-z_]+"]
-LATIN_OK = {"YouTube", "Roblox", "Telegram", "Android", "Mi", "WiFi"}          # brand and app names that a parent knows by their Latin spelling
+LATIN_OK = {"YouTube", "Roblox", "Minecraft", "Telegram", "Android", "Mi", "WiFi"}          # brand and app names that a parent knows by their Latin spelling
 
 
 def plain(v):
@@ -53,7 +53,7 @@ class DefaultViewIsPlain(unittest.TestCase):
         self.assertEqual(S["k_open_access"], "Открыть доступ")
         self.assertIn("Интернет ограничен", S["k_s_closed_pl"])
         self.assertEqual(S["k_s_all"], "Открыто всё до {t}")
-        self.assertEqual(S["k_s_sunday"], "Сегодня воскресенье: YouTube и Roblox закрыты")
+        self.assertEqual(S["k_s_sunday"], "Сегодня воскресенье: YouTube, Roblox и Minecraft закрыты")
         self.assertEqual(S["k_always"].format(list="x"), "Всегда открыто: x")
         self.assertEqual([S["k_d_30"], S["k_d_60"], S["k_d_120"], S["k_d_eod"]], ["30 минут", "1 час", "2 часа", "До конца дня"])
         self.assertEqual(S["k_all_note"], "Откроется весь интернет, кроме того, что вы сами запретили, и защитных списков.")

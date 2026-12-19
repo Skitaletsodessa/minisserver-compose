@@ -113,7 +113,7 @@ def observe(now_dt=None):
         if loaded["snap"] is None:
             obs["expected_source"] = "no usable snapshot: %s" % loaded["live_problem"]
         else:
-            sd = {t: childpolicy.service_domains(api, [t]) for t in ("telegram",) + tuple(childpolicy.GATED)}
+            sd = {t: childpolicy.service_domains(api, [t]) for t in childpolicy.SNAPSHOT_SERVICES}
             hs = []
             for at in (now_dt, now_dt - datetime.timedelta(seconds=75)):
                 block, _ign = childsnapshot.render(sd, loaded["snap"], at)

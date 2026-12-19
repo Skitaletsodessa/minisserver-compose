@@ -594,7 +594,7 @@ class App:
             if at is None or any(not isinstance(sd.get(k), list) for k in ("telegram", "youtube", "roblox")) or not isinstance(ov, list):
                 raise ValueError
         except (AttributeError, KeyError, TypeError, ValueError):
-            return err(400, "bad_body", "an object with service_domains {telegram, youtube, roblox: [domains]} and optional at, overrides is required")
+            return err(400, "bad_body", "an object with service_domains {telegram, youtube, roblox: [domains]; minecraft optional} and optional at, overrides is required")
         lines = child_render.render_block(self.store.child_policy(), sd, at.astimezone(model.TZ), ov)
         return JSONResponse({"at": at.astimezone(model.TZ).isoformat(), "lines": lines})
 

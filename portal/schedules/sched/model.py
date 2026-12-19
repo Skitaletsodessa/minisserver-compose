@@ -23,9 +23,9 @@ RULE_KEYS = {"id", "days", "start", "end", "level", "variables"}
 GUARDRAIL_KEYS = ("max_on_minutes", "max_level", "min_gap_minutes", "allowed_from", "allowed_to", "max_triggers_per_day",
                   "max_open_minutes_per_day", "max_exception_minutes", "exception_latest_end", "all_latest_end")      # the last four: child policy (Task 29)
 FLAG_KEYS = ("household_editable", "guardrails_proposed")
-CHILD_TARGETS = ("youtube", "roblox")                # what a child-policy window / exception opens: the policy job's GATED services (Maps left this set 2026-10-22, Task 31: it is always open)
+CHILD_TARGETS = ("youtube", "roblox", "minecraft")                # what a child-policy window / exception opens: the policy job's GATED services (Maps left this set 2026-10-22, Task 31: it is always open)
 LEGACY_TARGETS = ("maps",)                           # no longer accepted anywhere; a clear 400 for an old client, removed from stored data by migrate_maps_always_open
-GATED_TARGETS = ("youtube", "roblox")                # the services a window/exception opens that the guardrails bound
+GATED_TARGETS = ("youtube", "roblox", "minecraft")                # the services a window/exception opens that the guardrails bound
 EXCEPTION_TARGETS = CHILD_TARGETS + ("all",)         # "all" = lift the catch-all for the device
 MAPS_ALWAYS_OPEN_MESSAGE = "Maps is always open (it is on the house-wide always-open list): it has no window and no exception, nothing to set"
 MAX_RULES = 12
@@ -531,7 +531,7 @@ def child_open_intervals(rules, start, end):
 
 def child_status(rules, exceptions, now):
     """State of one child device at `now` from its windows and its ACTIVE exceptions [{target, expires_at}]: {state, open_services, open_until, opens_at}.
-    open = YouTube and Roblox (or everything) open; restricted = exactly one of them; closed = only the always-on baseline."""
+    open = YouTube, Roblox and Minecraft (or everything) open; restricted = some of them; closed = only the always-on baseline."""
     now = now.astimezone(TZ)
     opened, ends = set(), []
     for f, t, targets in child_open_intervals(rules, now, now + dt.timedelta(days=2)):          # a span long enough that the end of the current window is not clipped

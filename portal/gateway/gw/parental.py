@@ -187,7 +187,7 @@ class Parental:
         if hit is not None:
             return hit
         d = await self.agh.call("GET", "/blocked_services/all")
-        out = {t: [] for t in ("telegram", "youtube", "roblox")}
+        out = {t: [] for t in ("telegram", "youtube", "roblox", "minecraft")}
         for s in d.get("blocked_services") or []:
             if s["id"] in out:
                 out[s["id"]] = [r[2:-1] for r in s["rules"] if r.startswith("||") and r.endswith("^")]

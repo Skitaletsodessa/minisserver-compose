@@ -901,11 +901,11 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     post:
       operationId: grantChildException
-      summary: "Opens a target for a while (youtube, roblox or all = no restrictions; Maps is always open - 400 maps_always_open). minutes OR until_end_of_day. Guardrails: max length, latest end, the latest end of all. Replaces an earlier exception of the same target. Expires by itself (the host job drops it, also with the service down)"
+      summary: "Opens a target for a while (youtube, roblox, minecraft or all = no restrictions; Maps is always open - 400 maps_always_open). minutes OR until_end_of_day. Guardrails: max length, latest end, the latest end of all. Replaces an earlier exception of the same target. Expires by itself (the host job drops it, also with the service down)"
       parameters: [{$ref: "#/components/parameters/Id"}, {$ref: "#/components/parameters/Idem"}]
       requestBody:
         required: true
-        content: {application/json: {schema: {type: object, required: [target], additionalProperties: false, properties: {target: {type: string, enum: [youtube, roblox, all]}, minutes: {type: integer, minimum: 1}, until_end_of_day: {type: boolean}}}}}
+        content: {application/json: {schema: {type: object, required: [target], additionalProperties: false, properties: {target: {type: string, enum: [youtube, roblox, minecraft, all]}, minutes: {type: integer, minimum: 1}, until_end_of_day: {type: boolean}}}}}
       responses:
         "201": {description: granted, content: {application/json: {schema: {$ref: "#/components/schemas/ChildException"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1348,7 +1348,7 @@ components:
       required: [id, target, created_at, expires_at, created_by, remaining_s]
       properties:
         id: {type: string}
-        target: {type: string, enum: [youtube, roblox, all]}
+        target: {type: string, enum: [youtube, roblox, minecraft, all]}
         created_at: {type: string}
         expires_at: {type: string}
         created_by: {type: string}
@@ -1357,8 +1357,8 @@ components:
       type: object
       required: [state, open_services, open_until, opens_at, exceptions, policy_ok, dns_seen]
       properties:
-        state: {type: string, enum: [open, closed, restricted], description: "open = YouTube and Roblox (or everything) open now; restricted = only one of them; closed = only the always-on baseline"}
-        open_services: {type: array, items: {type: string, enum: [youtube, roblox, all]}}
+        state: {type: string, enum: [open, closed, restricted], description: "open = YouTube, Roblox and Minecraft (or everything) open now; restricted = only some of them; closed = only the always-on baseline"}
+        open_services: {type: array, items: {type: string, enum: [youtube, roblox, minecraft, all]}}
         open_until: {type: [string, "null"], description: "when the current open stretch ends (window end or exception end)"}
         opens_at: {type: [string, "null"], description: "when it next opens (window start), if closed"}
         exceptions: {type: array, items: {$ref: "#/components/schemas/ChildException"}}
@@ -1463,7 +1463,7 @@ components:
         days: {type: array, items: {type: integer, minimum: 1, maximum: 7}}
         start: {type: string}
         end: {type: string, description: "HH:MM, or 24:00 for the end of the day"}
-        opens: {type: array, items: {type: string, enum: [youtube, roblox]}, minItems: 1}
+        opens: {type: array, items: {type: string, enum: [youtube, roblox, minecraft]}, minItems: 1}
     ChildWindows:
       type: object
       required: [child, version, tz, rules, guardrails, can_edit]

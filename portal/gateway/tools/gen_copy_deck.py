@@ -17,7 +17,7 @@ from gw.strings import S, ERRORS  # noqa: E402
 
 BEGIN, END = "<!-- BEGIN GENERATED STRINGS -->", "<!-- END GENERATED STRINGS -->"
 SECTIONS = [("k_", "Родительский контроль: список детей, плитка, окно «Открыть доступ», страница ребёнка (по умолчанию видно только это)"),
-            ("sch_", "Расписание ребёнка («Когда открыты YouTube и Roblox»)"),
+            ("sch_", "Расписание ребёнка («Когда открыты YouTube, Roblox и Minecraft»)"),
             ("hh_", "Расписание домашних устройств (розетки, пылесосы)"),
             ("kd_", "«Подробности для взрослых» (свёрнуто; только здесь допустимы технические слова)")]
 ERROR_KEYS = ["maps_always_open", "validation_failed", "max_exception", "latest_end", "midnight", "too_late", "max_on", "allowed_range", "min_gap", "overlap", "version_conflict",

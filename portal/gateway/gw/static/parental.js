@@ -56,7 +56,7 @@
   function section(title, id) { var s = el("section", { "class": "card par-sect", id: id }); s.appendChild(el("h2", { text: title })); return s; }
 
   var isAdmin = root.dataset.admin === "yes";                    // admin AND a web sign-in (an app session never shows the admin entries)
-  var GATED = ["youtube", "roblox"];
+  var GATED = ["youtube", "roblox", "minecraft"];
 
   // ── time: the server's clock decides what "today" and "tomorrow" are ────────────────────────────────────────────
   var ST = { kids: [], always: [], nowIso: "", skew: 0, pend: {}, health: null, outOfSyncSince: 0 };
@@ -83,7 +83,7 @@
     var n = (k.name || "").replace(/[-_]+/g, " ").trim();
     return n ? n.charAt(0).toUpperCase() + n.slice(1) : k.name;
   }
-  function names(list) { return list.map(function (t) { return T("k_target_" + t); }).join(" и "); }
+  function names(list) { var n = list.map(function (t) { return T("k_target_" + t); }); return n.length > 1 ? n.slice(0, -1).join(", ") + " и " + n[n.length - 1] : n.join(""); }
   function daysText(days) {
     var d = days.slice().sort(function (a, b) { return a - b; });
     if (d.length === 7) { return T("k_days_all"); }
@@ -130,7 +130,7 @@
     } else if (s.state === "open" && s.open_until) {
       big = T(left <= 5400 ? "k_s_open_pl_left" : "k_s_open_pl_until", { t: hhmm(s.open_until), left: leftText(left) }); kind = "open"; small = sched;
     } else if (s.state === "restricted" && s.open_until) {
-      big = T(left <= 5400 ? "k_s_open_one_left" : "k_s_open_one_until", { x: names(openG), t: hhmm(s.open_until), left: leftText(left) }); kind = "part"; small = sched;
+      big = T((openG.length > 1 ? "k_s_open_some_" : "k_s_open_one_") + (left <= 5400 ? "left" : "until"), { x: names(openG), t: hhmm(s.open_until), left: leftText(left) }); kind = "part"; small = sched;
     } else if (dowOf(today) === 6) {
       big = T("k_s_sunday");
       small = s.opens_at ? T("k_l2_opens", { when: whenText(s.opens_at) }) : sched;
@@ -180,7 +180,7 @@
       g.items.push(x);
     });
     groups.forEach(function (g) {
-      var what = g.items.slice().sort(function (a, b) { return ["youtube", "roblox", "all"].indexOf(a.target) - ["youtube", "roblox", "all"].indexOf(b.target); }).map(function (x) { return T("k_target_" + x.target); }).join(" и "), left = leftText((Date.parse(g.at) - nowMs()) / 1000);
+      var what = names(g.items.slice().sort(function (a, b) { return ["youtube", "roblox", "minecraft", "all"].indexOf(a.target) - ["youtube", "roblox", "minecraft", "all"].indexOf(b.target); }).map(function (x) { return x.target; })), left = leftText((Date.parse(g.at) - nowMs()) / 1000);
       node.appendChild(el("span", { "class": "chip" }, [el("span", { text: T("k_chip", { what: what, left: left }) }),
         kid.can && kid.can.grant_exceptions ? el("button", { type: "button", "data-close-x": g.items.map(function (x) { return x.id; }).join(","), "data-kid": kid.id, "aria-label": T("k_chip_close_aria", { what: what }), text: T("k_chip_close") }) : null]));
     });
@@ -232,7 +232,7 @@
   function closeSheet() { if (sheet) { sheet.back.remove(); document.removeEventListener("keydown", sheet.onkey); var f = sheet.from; sheet = null; if (f && f.focus) { f.focus(); } } }
   function openSheet(kid, from) {
     closeSheet();
-    var chosen = {};                                              // youtube / roblox / all
+    var chosen = {};                                              // youtube / roblox / minecraft / all
     var tiles = {}, durs = [];
     var hint = el("p", { "class": "meta sheet-hint", text: T("k_sheet_hint") });
     function choose(t) {
@@ -250,7 +250,7 @@
       return b;
     }
     var eodAll = kid.eod ? kid.eod.all : "23:59", eodNorm = kid.eod ? kid.eod.normal : "23:59";
-    var grid1 = el("div", { "class": "choices" }, [tileBtn("youtube"), tileBtn("roblox"), tileBtn("all", T("k_all_note"))]);
+    var grid1 = el("div", { "class": "choices" }, [tileBtn("youtube"), tileBtn("roblox"), tileBtn("minecraft"), tileBtn("all", T("k_all_note"))]);
     var grid2 = el("div", { "class": "durs" });
     [["30", T("k_d_30"), 30], ["60", T("k_d_60"), 60], ["120", T("k_d_120"), 120], ["eod", T("k_d_eod"), 0]].forEach(function (d) {
       var sub = d[0] === "eod" ? T("k_d_eod_sub", { t: eodNorm }) : null;
@@ -629,7 +629,7 @@
         var kids = [];
         if (rules.length > 1) { kids.push(el("strong", { text: T("sch_window_n", { n: i + 1 }) })); }
         kids.push(chips, el("div", { "class": "times" }, [starts, ends]), cap);
-        var both = r.opens.length === 2;
+        var both = r.opens.length === GATED.length;
         if (!both) {
           kids.push(el("div", { "class": "days" }, [el("span", { text: T("sch_opens") + ":" })].concat(GATED.map(function (t) {
             var b = el("button", { type: "button", "class": "daychip wide", "aria-pressed": r.opens.indexOf(t) >= 0 ? "true" : "false", disabled: !can, text: T("k_target_" + t) });

@@ -19,6 +19,7 @@ STATE = STATE_DIR / "overrides.json"
 TARGETS = {
     "youtube": "YouTube",
     "roblox": "Roblox",
+    "minecraft": "Minecraft",
     "maps": "Google Maps",
     "all": "Всё (без ограничений)",
 }

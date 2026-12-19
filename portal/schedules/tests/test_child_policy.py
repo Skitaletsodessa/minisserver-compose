@@ -11,7 +11,7 @@ from sched.child_invariants import REQUIRED_ALWAYS
 from tests.helpers import Env, SYSTEM
 
 MON_SAT = [1, 2, 3, 4, 5, 6]
-RULES = [{"id": "yt_roblox", "days": MON_SAT, "start": "16:00", "end": "19:00", "variables": {"opens": "youtube,roblox"}}]
+RULES = [{"id": "yt_roblox", "days": MON_SAT, "start": "16:00", "end": "19:00", "variables": {"opens": "youtube,roblox,minecraft"}}]
 PAYLOAD = {"devices": [{"id": "child_a", "name": "a-phone", "ip": "192.168.31.60", "mac": "20:36:d0:14:8d:5a", "rules": RULES},
                        {"id": "child_b", "name": "b-tablet", "ip": "192.168.31.61", "mac": "", "rules": RULES}],
            "lists": {"allow_always": sorted(REQUIRED_ALWAYS) + ["maps.example.com"], "allow_weekdays": ["weekday.example.com"], "allow_extra": [], "deny_extra": []},
@@ -123,7 +123,7 @@ class Windows(Base):
         g = self.req("GET", "/v1/schedules/" + cid)
         return self.req("PUT", "/v1/schedules/" + cid, role=role, headers={"If-Match": g.headers["ETag"]}, json={"rules": rules})
 
-    def yt(self, start, end, days=MON_SAT, opens="youtube,roblox", rid="yt_roblox"):
+    def yt(self, start, end, days=MON_SAT, opens="youtube,roblox,minecraft", rid="yt_roblox"):
         return [{"id": rid, "days": days, "start": start, "end": end, "variables": {"opens": opens}}]
 
     def test_a_parent_may_edit_within_the_guardrails(self):
@@ -169,7 +169,7 @@ class Windows(Base):
         j = r.json()
         self.assertTrue(j["valid"])
         self.assertTrue(j["open_next_7_days"])
-        self.assertTrue(any(x["opens"] == ["roblox", "youtube"] and x["from"][11:16] == "15:00" for x in j["open_next_7_days"]))
+        self.assertTrue(any(x["opens"] == ["minecraft", "roblox", "youtube"] and x["from"][11:16] == "15:00" for x in j["open_next_7_days"]))
         bad = self.req("POST", "/v1/schedules/child_a/preview", json={"rules": self.yt("07:00", "22:00")}).json()
         self.assertFalse(bad["valid"])
         self.assertGreaterEqual(len(bad["problems"]), 2)                                            # every problem, not just the first

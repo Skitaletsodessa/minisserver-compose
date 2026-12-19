@@ -47,7 +47,8 @@ PASSWORD_FILE = Path("/home/skit/adguard-admin-password.txt")
 TZ = ZoneInfo("Europe/Prague")
 BEGIN = "! BEGIN child-policy (managed by apply-child-policy.py - do not edit between markers)"
 END = "! END child-policy"
-GATED = ["youtube", "roblox"]  # domains come from AGH's own service catalogue
+GATED = ["youtube", "roblox"]  # the OLD files path (rollback only) - domains come from AGH's own service catalogue
+SNAPSHOT_SERVICES = ("telegram",) + tuple(childsnapshot.child_render.GATED)   # what the snapshot path asks the catalogue for (Task 38: + minecraft; its extras live in child_render)
 WINDOW = (16, 19)  # hours, Mon-Sat
 LOCK = overrides.STATE_DIR / "apply.lock"
 ERR_FILE = overrides.STATE_DIR / "consecutive-errors"
@@ -255,7 +256,7 @@ def run(now=None):
             if snap is None:
                 childsnapshot.write_status(ok=False, source="snapshot", error="no usable snapshot: %s" % loaded["live_problem"], at=now.isoformat(timespec="seconds"))
                 raise RuntimeError("no usable child-policy snapshot (%s); AdGuard's rules were left as they are" % loaded["live_problem"])
-            sd = {t: service_domains(api, [t]) for t in ("telegram",) + tuple(GATED)}
+            sd = {t: service_domains(api, [t]) for t in SNAPSHOT_SERVICES}
             block, ignored = childsnapshot.render(sd, snap, now)
             clients = childsnapshot.clients_from(snap)
             info.update(snapshot_source=loaded["source"], snapshot_checksum=snap["checksum"], live_problem=loaded["live_problem"], ignored_denies=ignored)
@@ -271,7 +272,7 @@ def run(now=None):
             changed = True
             sunday, in_window = schedule_state(now)
             notes.append(f"rules updated ({len(block) - 2} managed lines; source={source}; sunday={sunday} "
-                         f"yt/roblox_window_open={in_window})")
+                         f"yt/roblox/minecraft_window_open={in_window})")
         for ip, name, mac in clients:
             r = ensure_client(api, ip, name, mac)
             if r:
@@ -291,7 +292,7 @@ def _shadow_compare(api, now, files_block):
         if loaded["snap"] is None:
             childsnapshot.shadow_record(False, now, "no usable snapshot: %s" % loaded["live_problem"])
             return
-        sd = {t: service_domains(api, [t]) for t in ("telegram",) + tuple(GATED)}
+        sd = {t: service_domains(api, [t]) for t in SNAPSHOT_SERVICES}
         snap_block, _ign = childsnapshot.render(sd, loaded["snap"], now, overrides=[{"client": e["client"], "target": e["target"]} for e in overrides.active(now)])
         same = snap_block == files_block
         detail = None

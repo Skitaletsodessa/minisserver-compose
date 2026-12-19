@@ -671,8 +671,8 @@ class App:
                 raise GwError(400, "maps_always_open", "Maps is always open: it has no window")
             if (not isinstance(r, dict) or set(r) != {"id", "days", "start", "end", "opens"} or not isinstance(r["id"], str) or not isinstance(r["days"], list)
                     or not isinstance(r["start"], str) or not isinstance(r["end"], str)
-                    or not isinstance(r["opens"], list) or not r["opens"] or any(o not in ("youtube", "roblox") for o in r["opens"])):
-                raise GwError(400, "bad_body", "every rule needs id, days, start, end and opens (youtube, roblox)")
+                    or not isinstance(r["opens"], list) or not r["opens"] or any(o not in ("youtube", "roblox", "minecraft") for o in r["opens"])):
+                raise GwError(400, "bad_body", "every rule needs id, days, start, end and opens (youtube, roblox, minecraft)")
         return b
 
     async def p_children(self, request):
@@ -741,10 +741,10 @@ class App:
         b = jload(raw)
         if isinstance(b, dict) and b.get("target") == "maps":
             raise GwError(400, "maps_always_open", "Maps is always open: no exception is needed")
-        if (set(b) - {"target", "minutes", "until_end_of_day"} or b.get("target") not in ("youtube", "roblox", "all")
+        if (set(b) - {"target", "minutes", "until_end_of_day"} or b.get("target") not in ("youtube", "roblox", "minecraft", "all")
                 or ("minutes" in b and (isinstance(b["minutes"], bool) or not isinstance(b["minutes"], int) or b["minutes"] < 1))
                 or ("until_end_of_day" in b and not isinstance(b["until_end_of_day"], bool))):
-            raise GwError(400, "bad_body", "target (youtube, roblox, all) and minutes or until_end_of_day are required")
+            raise GwError(400, "bad_body", "target (youtube, roblox, minecraft, all) and minutes or until_end_of_day are required")
 
         async def go():
             try:
