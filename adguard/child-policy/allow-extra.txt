@@ -1,4 +1,4 @@
 # GENERATED from the schedule service's child-policy snapshot (Task 29) - do not edit; change it in the portal.
-# snapshot checksum: 4fece052af68689a
+# snapshot checksum: 80253dbe3f1e008f
 # union over the children (informational)
 userlocation.googleapis.com
