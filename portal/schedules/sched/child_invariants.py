@@ -35,7 +35,9 @@ def is_under(domain, parent):
 
 # Invariant 5: the infrastructure is never a child device. A catch-all block `||*^$client=IP` on the router, this server or the Pi would cut the HOUSE's DNS (the
 # server resolves for everything, the Pi is the replica, the router forwards for every other device). These addresses are CODE too.
-PROTECTED_IPS = {"192.168.31.1": "the router", "192.168.31.2": "this server (origin DNS and every service)", "192.168.31.5": "the Pi (replica DNS)"}
+PROTECTED_IPS = {"192.168.31.1": "the router", "192.168.31.2": "this server (origin DNS and every service)", "192.168.31.5": "the Pi (replica DNS)",
+                 "100.76.61.8": "this server on the tailnet", "100.83.121.55": "the Pi on the tailnet"}
+TAILNET_RANGE = "100.64.0.0/10"            # Task 39 pilot (2026-12-19): a child phone that reaches AdGuard through the tailnet is identified by its tailnet address
 
 
 def device_ip_problem(ip):
@@ -45,8 +47,9 @@ def device_ip_problem(ip):
         a = ipaddress.ip_address(ip)
     except ValueError:
         return "%r is not an IP address" % (ip,)
-    if a.version != 4 or not a.is_private or a.is_loopback or a.is_link_local or a.is_multicast or a.is_unspecified:
-        return "%s is not a private LAN address" % ip
+    on_tailnet = a.version == 4 and a in ipaddress.ip_network(TAILNET_RANGE)
+    if a.version != 4 or not (a.is_private or on_tailnet) or a.is_loopback or a.is_link_local or a.is_multicast or a.is_unspecified:
+        return "%s is not a private LAN or tailnet address" % ip
     if ip in PROTECTED_IPS:
         return "%s is %s: a catch-all block on it would cut DNS for the whole house" % (ip, PROTECTED_IPS[ip])
     return None

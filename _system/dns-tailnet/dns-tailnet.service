@@ -1,0 +1,14 @@
+[Unit]
+Description=Tailnet DNS -> AdGuard (DNAT on the tailnet address, Task 39 pilot)
+After=tailscaled.service docker.service network-online.target
+Wants=tailscaled.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sh -c "for i in $(seq 1 30); do tailscale ip -4 >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1"
+ExecStart=/srv/compose/_system/dns-tailnet/dns-tailnet.sh
+ExecStop=/usr/sbin/nft delete table ip dns_tailnet
+
+[Install]
+WantedBy=multi-user.target
