@@ -26,9 +26,11 @@ FLAG_KEYS = ("household_editable", "guardrails_proposed")
 CHILD_TARGETS = ("youtube", "roblox", "minecraft")                # what a child-policy window / exception opens: the policy job's GATED services (Maps left this set 2026-10-22, Task 31: it is always open)
 LEGACY_TARGETS = ("maps",)                           # no longer accepted anywhere; a clear 400 for an old client, removed from stored data by migrate_maps_always_open
 GATED_TARGETS = ("youtube", "roblox", "minecraft")                # the services a window/exception opens that the guardrails bound
+BLOCK_PARTIAL = "block_partial"                       # Task 38c: the lighter block - windows and other exceptions are ignored, the always-on baseline (Telegram, weather, Maps, system) stays
+BLOCK_TARGETS = ("block", BLOCK_PARTIAL)
 BLOCK_TARGET = "block"                                # Task 38b: "Заблокировать доступ в сеть" - the device keeps only the Family Link / Android plumbing (child_render.FAMILY_LINK_ONLY)
 BLOCK_MAX_MINUTES = 30 * 24 * 60                      # the UI's "until I lift it" = 30 days; a block may cross midnight, it ignores the exception guardrails (it only ever restricts)
-EXCEPTION_TARGETS = CHILD_TARGETS + ("all", BLOCK_TARGET)   # "all" = lift the catch-all for the device
+EXCEPTION_TARGETS = CHILD_TARGETS + ("all",) + BLOCK_TARGETS   # "all" = lift the catch-all for the device
 MAPS_ALWAYS_OPEN_MESSAGE = "Maps is always open (it is on the house-wide always-open list): it has no window and no exception, nothing to set"
 MAX_RULES = 12
 DST_FORBIDDEN = range(2 * 60, 4 * 60)          # 02:00 .. 03:59
@@ -493,7 +495,7 @@ def validate_child_exception(entity, target, minutes, until_eod, now):
     if not until_eod and (isinstance(minutes, bool) or not isinstance(minutes, int) or minutes < 1):
         return None, [problem("range", "minutes", "minutes must be a whole number of minutes, 1 or more")]
     now = now.astimezone(TZ).replace(microsecond=0)
-    if target == BLOCK_TARGET:                       # a block only restricts: no guardrail applies, it may run past midnight (up to BLOCK_MAX_MINUTES)
+    if target in BLOCK_TARGETS:                      # a block only restricts: no guardrail applies, it may run past midnight (up to BLOCK_MAX_MINUTES)
         if until_eod:
             end = now.replace(hour=23, minute=59, second=0)
             return (end, []) if end > now + dt.timedelta(seconds=60) else (None, [problem("too_late", "until_end_of_day", "it is too late today")])
@@ -540,9 +542,9 @@ def child_open_intervals(rules, start, end):
 
 def child_status(rules, exceptions, now):
     """State of one child device at `now` from its windows and its ACTIVE exceptions [{target, expires_at}]: {state, open_services, open_until, opens_at}.
-    open = YouTube, Roblox and Minecraft (or everything) open; restricted = some of them; closed = only the always-on baseline; blocked (Task 38b) = only Family Link."""
+    open = YouTube, Roblox and Minecraft (or everything) open; restricted = some of them; closed = only the always-on baseline; blocked (Task 38b/c, full or partial level: the exceptions say which) = windows and other exceptions ignored."""
     now = now.astimezone(TZ)
-    blocks = [dt.datetime.fromisoformat(x["expires_at"]) for x in exceptions if x["target"] == BLOCK_TARGET and dt.datetime.fromisoformat(x["expires_at"]) > now]
+    blocks = [dt.datetime.fromisoformat(x["expires_at"]) for x in exceptions if x["target"] in BLOCK_TARGETS and dt.datetime.fromisoformat(x["expires_at"]) > now]
     if blocks:                                       # Task 38b: blocked wins over windows and every other exception
         return {"state": "blocked", "open_services": [], "open_until": max(blocks).isoformat(timespec="seconds"), "opens_at": None}
     opened, ends = set(), []

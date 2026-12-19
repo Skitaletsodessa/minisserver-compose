@@ -120,7 +120,7 @@
   }
   function statusInfo(kid) {
     var s = kid.status, ex = liveExceptions(kid), big, small;
-    var all = ex.filter(function (x) { return x.target === "all"; })[0], blk = ex.filter(function (x) { return x.target === "block"; })[0];
+    var all = ex.filter(function (x) { return x.target === "all"; })[0], blk = ex.filter(function (x) { return x.target === "block"; })[0], blp = ex.filter(function (x) { return x.target === "block_partial"; })[0];
     var openG = (s.open_services || []).filter(function (t) { return GATED.indexOf(t) >= 0; });
     var left = s.open_until ? (Date.parse(s.open_until) - nowMs()) / 1000 : 0;
     var today = localDate(nowMs());
@@ -128,6 +128,8 @@
     var kind = "closed";
     if (blk) {
       big = T("k_s_blocked", { t: blockUntilText(blk.expires_at) }); kind = "blocked"; small = T("k_s_blocked_small");
+    } else if (blp) {
+      big = T("k_s_blocked_p", { t: blockUntilText(blp.expires_at) }); kind = "blocked"; small = T("k_s_blocked_p_small");
     } else if (all) {
       big = T("k_s_all", { t: hhmm(all.expires_at) }); kind = "all"; small = sched;
     } else if (s.state === "open" && s.open_until) {
@@ -177,7 +179,7 @@
   function fillActions(node, kid) {
     clear(node);
     var groups = [];                                                       // exceptions that end in the same minute are ONE chip ("YouTube и Roblox · ещё 30 минут")
-    var blockedNow = liveExceptions(kid).filter(function (x) { return x.target === "block"; });
+    var blockedNow = liveExceptions(kid).filter(function (x) { return x.target === "block" || x.target === "block_partial"; });
     (blockedNow.length ? [] : liveExceptions(kid)).forEach(function (x) {
       var g = groups.filter(function (q) { return q.key === x.expires_at.slice(0, 16); })[0];
       if (!g) { g = { key: x.expires_at.slice(0, 16), at: x.expires_at, items: [] }; groups.push(g); }
@@ -242,12 +244,12 @@
   function closeSheet() { if (sheet) { sheet.back.remove(); document.removeEventListener("keydown", sheet.onkey); var f = sheet.from; sheet = null; if (f && f.focus) { f.focus(); } } }
   function openSheet(kid, from, blockMode) {
     closeSheet();
-    var chosen = blockMode ? { block: true } : {};                // youtube / roblox / minecraft / all / block (Task 38b)
+    var chosen = {};                                              // youtube / roblox / minecraft / all, or in block mode one of block / block_partial
     var tiles = {}, durs = [];
     var hint = el("p", { "class": "meta sheet-hint", text: T("k_sheet_hint") });
-    if (blockMode) { hint.hidden = true; }
+    if (blockMode) { hint.textContent = T("k_block_hint"); }
     function choose(t) {
-      if (t === "all") { chosen = chosen.all ? {} : { all: true }; }
+      if (t === "all" || t === "block" || t === "block_partial") { var one = {}; one[t] = true; chosen = chosen[t] ? {} : one; }
       else { delete chosen.all; if (chosen[t]) { delete chosen[t]; } else { chosen[t] = true; } }
       Object.keys(tiles).forEach(function (k) { tiles[k].setAttribute("aria-pressed", chosen[k] ? "true" : "false"); });
       var any = Object.keys(chosen).length > 0;
@@ -261,13 +263,13 @@
       return b;
     }
     var eodAll = kid.eod ? kid.eod.all : "23:59", eodNorm = kid.eod ? kid.eod.normal : "23:59";
-    var grid1 = blockMode ? el("p", { "class": "meta", text: T("k_block_note") }) : el("div", { "class": "choices" }, [tileBtn("youtube"), tileBtn("roblox"), tileBtn("minecraft"), tileBtn("all", T("k_all_note"))]);
+    var grid1 = blockMode ? el("div", { "class": "choices" }, [tileBtn("block", T("k_block_full_sub")), tileBtn("block_partial", T("k_block_part_sub"))]) : el("div", { "class": "choices" }, [tileBtn("youtube"), tileBtn("roblox"), tileBtn("minecraft"), tileBtn("all", T("k_all_note"))]);
     var grid2 = el("div", { "class": "durs" });
     var durList = [["30", T("k_d_30"), 30], ["60", T("k_d_60"), 60], ["120", T("k_d_120"), 120], ["eod", T("k_d_eod"), 0]];
     if (blockMode) { durList.push(["forever", T("k_d_forever"), 43200]); }
     durList.forEach(function (d) {
       var sub = d[0] === "eod" ? T("k_d_eod_sub", { t: blockMode ? "23:59" : eodNorm }) : (d[0] === "forever" ? T("k_d_forever_sub") : null);
-      var b = el("button", { type: "button", "class": "dur", disabled: !blockMode, "data-dur": d[0] }, [el("span", { "class": "dur-name", text: d[1] }), sub ? el("span", { "class": "dur-sub", text: sub, "data-eod-sub": "1" }) : null]);
+      var b = el("button", { type: "button", "class": "dur", disabled: true, "data-dur": d[0] }, [el("span", { "class": "dur-name", text: d[1] }), sub ? el("span", { "class": "dur-sub", text: sub, "data-eod-sub": "1" }) : null]);
       b.addEventListener("click", function () { var targets = Object.keys(chosen); closeSheet(); grant(kid, targets, d[2] ? { minutes: d[2] } : { until_end_of_day: true }); });
       durs.push(b); grid2.appendChild(b);
     });
@@ -275,7 +277,7 @@
     var close = el("button", { type: "button", "class": "sheet-x", "aria-label": T("k_sheet_close"), text: "×" });
     var box = el("div", { "class": "sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "sheet-title" }, [
       el("div", { "class": "sheet-top" }, [title, close]), el("p", { "class": "meta", text: T("k_sheet_for", { name: kidName(kid) }) }),
-      blockMode ? null : el("h3", { text: T("k_sheet_what") }), grid1, el("h3", { text: T("k_sheet_how_long") }), grid2, hint]);
+      el("h3", { text: T(blockMode ? "k_block_level" : "k_sheet_what") }), grid1, el("h3", { text: T("k_sheet_how_long") }), grid2, hint]);
     var back = el("div", { "class": "sheet-back" }, [box]);
     function onkey(ev) {
       if (ev.key === "Escape") { closeSheet(); return; }
@@ -290,7 +292,7 @@
     document.addEventListener("keydown", onkey);
     document.body.appendChild(back);
     sheet = { back: back, onkey: onkey, from: from };
-    (blockMode ? grid2 : grid1).querySelector("button").focus();
+    grid1.querySelector("button").focus();
   }
 
   // ── the snackbar: 10 s to undo ──────────────────────────────────────────────────────────────────────────────────
@@ -339,10 +341,10 @@
       });
     }());
     function done() {
-      var isBlock = targets[0] === "block", until = isBlock ? blockUntilText(made[0].expires_at) : hhmm(made[0].expires_at), what = names(targets);
-      snack(T(isBlock ? "k_snack_blocked" : "k_snack_done", { what: what, t: until }), function () { undo(); });
+      var isBlock = targets[0] === "block" || targets[0] === "block_partial", isPart = targets[0] === "block_partial", until = isBlock ? blockUntilText(made[0].expires_at) : hhmm(made[0].expires_at), what = names(targets);
+      snack(T(isBlock ? (isPart ? "k_snack_blocked_p" : "k_snack_blocked") : "k_snack_done", { what: what, t: until }), function () { undo(); });
       confirmKid(id, function (k) { return made.every(function (m) { return liveExceptions(k).some(function (x) { return x.id === m.id; }); }); },
-                 function () { return T(isBlock ? "k_applied_blocked" : (targets.indexOf("all") >= 0 ? "k_applied_all" : "k_applied_until"), { t: until }); }, function () { setPend(id, { kind: "busy", text: T("k_applying") }); confirmKid(id, function () { return true; }, function () { return T("k_applied_until", { t: until }); }); });
+                 function () { return T(isBlock ? (isPart ? "k_applied_blocked_p" : "k_applied_blocked") : (targets.indexOf("all") >= 0 ? "k_applied_all" : "k_applied_until"), { t: until }); }, function () { setPend(id, { kind: "busy", text: T("k_applying") }); confirmKid(id, function () { return true; }, function () { return T("k_applied_until", { t: until }); }); });
       function undo() {
         setPend(id, { kind: "busy", text: T("k_applying") });
         var j = 0;

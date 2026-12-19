@@ -690,7 +690,7 @@ components:
       properties:
         id: {type: string}
         entity: {type: string}
-        target: {type: string, enum: [youtube, roblox, minecraft, all, block]}
+        target: {type: string, enum: [youtube, roblox, minecraft, all, block, block_partial]}
         created_at: {type: string}
         expires_at: {type: string}
         expires_ts: {type: integer}

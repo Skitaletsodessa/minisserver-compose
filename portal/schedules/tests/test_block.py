@@ -29,6 +29,21 @@ class Render(unittest.TestCase):
         self.assertEqual(allowed(lines), child_render.family_link_only())
         self.assertTrue(child_render.family_link_only() < set(child_invariants.REQUIRED_ALWAYS))
 
+    def test_the_partial_block_keeps_the_baseline_and_closes_the_games(self):
+        ov = [{"client": IP, "target": "block_partial"}]
+        base = allowed(child_render.render_block(POLICY, SD, self.at(12)))                     # a closed device: the always-on baseline
+        for hour in (12, 17):                                                                 # outside AND inside the window
+            a = allowed(child_render.render_block(POLICY, SD, self.at(hour), ov))
+            self.assertEqual(a, base)
+            for kept in ("t.me", "x.example.com"):
+                self.assertIn(kept, a)
+            for gone in ("youtube.com", "roblox.com", "minecraft.net", "xboxlive.com"):
+                self.assertNotIn(gone, a)
+        both = allowed(child_render.render_block(POLICY, SD, self.at(12), ov + [{"client": IP, "target": "block"}]))
+        self.assertEqual(both, child_render.family_link_only())                                # the full block wins over the partial one
+        lifted = allowed(child_render.render_block(POLICY, SD, self.at(17), [{"client": IP, "target": "all"}, {"client": IP, "target": "block_partial"}]))
+        self.assertEqual(lifted, base)                                                         # also over "all"
+
     def test_a_block_on_one_device_leaves_the_other_alone(self):
         pol = {**POLICY, "devices": POLICY["devices"] + [{**POLICY["devices"][0], "id": "b", "ip": "192.168.31.61"}]}
         lines = child_render.render_block(pol, SD, self.at(17), [{"client": IP, "target": "block"}])
@@ -51,6 +66,14 @@ class Service(Exceptions):
         self.assertEqual(self.req("GET", "/v1/child/child_b").json()["status"]["state"], "closed")      # the other child is untouched (12:00 = outside the window)
         self.assertEqual(self.req("DELETE", "/v1/child/child_a/exceptions/%s" % r.json()["id"], role="household").status_code, 204)
         self.assertEqual(self.req("GET", "/v1/child/child_a").json()["status"]["state"], "closed")
+
+    def test_partial_block_is_a_block_state_too(self):
+        r = self.grant("block_partial", minutes=20)
+        self.assertEqual(r.status_code, 201, r.text)
+        st = self.req("GET", "/v1/child/child_a").json()["status"]
+        self.assertEqual((st["state"], st["open_services"], st["open_until"][11:16]), ("blocked", [], "12:20"))
+        self.assertEqual(self.grant("block", minutes=10).status_code, 201)                    # both levels may exist; they are separate exceptions
+        self.assertEqual(sorted(x["target"] for x in self.req("GET", "/v1/child/child_a").json()["exceptions"]), ["block", "block_partial"])
 
     def test_block_until_end_of_day_and_for_30_days(self):
         self.assertEqual(self.grant("block", until_end_of_day=True).status_code, 201)

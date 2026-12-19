@@ -741,10 +741,10 @@ class App:
         b = jload(raw)
         if isinstance(b, dict) and b.get("target") == "maps":
             raise GwError(400, "maps_always_open", "Maps is always open: no exception is needed")
-        if (set(b) - {"target", "minutes", "until_end_of_day"} or b.get("target") not in ("youtube", "roblox", "minecraft", "all", "block")
+        if (set(b) - {"target", "minutes", "until_end_of_day"} or b.get("target") not in ("youtube", "roblox", "minecraft", "all", "block", "block_partial")
                 or ("minutes" in b and (isinstance(b["minutes"], bool) or not isinstance(b["minutes"], int) or b["minutes"] < 1))
                 or ("until_end_of_day" in b and not isinstance(b["until_end_of_day"], bool))):
-            raise GwError(400, "bad_body", "target (youtube, roblox, minecraft, all, block) and minutes or until_end_of_day are required")
+            raise GwError(400, "bad_body", "target (youtube, roblox, minecraft, all, block, block_partial) and minutes or until_end_of_day are required")
 
         async def go():
             try:

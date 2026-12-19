@@ -257,6 +257,14 @@ class Exceptions(P):
         self.assertNotEqual(e.req("GET", BASE + A, who="ivan").json()["status"]["state"], "blocked")
         self.assertIn("parental_exception_grant", [r["action"] for r in e.db.audit_rows(8)])
 
+    def test_partial_block_level(self):
+        e = self.e
+        r = e.req("POST", BASE + A + "/exceptions", who="dasha", json={"target": "block_partial", "minutes": 30})
+        self.assertEqual(r.status_code, 201, r.text)
+        d = e.req("GET", BASE + A, who="ivan").json()
+        self.assertEqual((d["status"]["state"], [x["target"] for x in d["status"]["exceptions"]]), ("blocked", ["block_partial"]))
+        self.assertEqual(e.req("DELETE", BASE + A + "/exceptions/" + r.json()["id"], who="dasha").status_code, 204)
+
     def test_guardrails_and_bad_bodies(self):
         e = self.e
         r = e.req("POST", BASE + A + "/exceptions", who="ivan", json={"target": "youtube", "minutes": 9999})
