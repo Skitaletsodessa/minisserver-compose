@@ -1,5 +1,5 @@
 # GENERATED from the schedule service's child-policy snapshot (Task 29) - do not edit; change it in the portal.
-# snapshot checksum: 80253dbe3f1e008f
+# snapshot checksum: 8be26c2aa0a6c1b8
 # vlad-tablet-lenovo (192.168.31.61)
 # allow:
 
