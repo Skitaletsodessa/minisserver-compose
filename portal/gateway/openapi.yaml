@@ -905,7 +905,7 @@ paths:
       parameters: [{$ref: "#/components/parameters/Id"}, {$ref: "#/components/parameters/Idem"}]
       requestBody:
         required: true
-        content: {application/json: {schema: {type: object, required: [target], additionalProperties: false, properties: {target: {type: string, enum: [youtube, roblox, minecraft, all]}, minutes: {type: integer, minimum: 1}, until_end_of_day: {type: boolean}}}}}
+        content: {application/json: {schema: {type: object, required: [target], additionalProperties: false, properties: {target: {type: string, enum: [youtube, roblox, minecraft, all, block]}, minutes: {type: integer, minimum: 1}, until_end_of_day: {type: boolean}}}}}
       responses:
         "201": {description: granted, content: {application/json: {schema: {$ref: "#/components/schemas/ChildException"}}}}
         "400": {$ref: "#/components/responses/Error"}
@@ -1348,7 +1348,7 @@ components:
       required: [id, target, created_at, expires_at, created_by, remaining_s]
       properties:
         id: {type: string}
-        target: {type: string, enum: [youtube, roblox, minecraft, all]}
+        target: {type: string, enum: [youtube, roblox, minecraft, all, block]}
         created_at: {type: string}
         expires_at: {type: string}
         created_by: {type: string}
@@ -1357,7 +1357,7 @@ components:
       type: object
       required: [state, open_services, open_until, opens_at, exceptions, policy_ok, dns_seen]
       properties:
-        state: {type: string, enum: [open, closed, restricted], description: "open = YouTube, Roblox and Minecraft (or everything) open now; restricted = only some of them; closed = only the always-on baseline"}
+        state: {type: string, enum: [open, closed, restricted, blocked], description: "open = YouTube, Roblox and Minecraft (or everything) open now; restricted = only some of them; closed = only the always-on baseline"}
         open_services: {type: array, items: {type: string, enum: [youtube, roblox, minecraft, all]}}
         open_until: {type: [string, "null"], description: "when the current open stretch ends (window end or exception end)"}
         opens_at: {type: [string, "null"], description: "when it next opens (window start), if closed"}

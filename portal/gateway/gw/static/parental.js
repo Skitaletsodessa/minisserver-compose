@@ -114,18 +114,21 @@
     var o = ((r && r.opens) || GATED).filter(function (g) { return GATED.indexOf(g) >= 0; });
     return o.length ? o : GATED;
   }
+  function blockUntilText(iso) { return (Date.parse(iso) - nowMs()) > 7 * 86400000 ? T("k_until_unblock") : hhmm(iso); }
   function liveExceptions(kid) {
     return (kid.status.exceptions || []).filter(function (x) { return Date.parse(x.expires_at) > nowMs(); });
   }
   function statusInfo(kid) {
     var s = kid.status, ex = liveExceptions(kid), big, small;
-    var all = ex.filter(function (x) { return x.target === "all"; })[0];
+    var all = ex.filter(function (x) { return x.target === "all"; })[0], blk = ex.filter(function (x) { return x.target === "block"; })[0];
     var openG = (s.open_services || []).filter(function (t) { return GATED.indexOf(t) >= 0; });
     var left = s.open_until ? (Date.parse(s.open_until) - nowMs()) / 1000 : 0;
     var today = localDate(nowMs());
     var sched = kid.windows.rules.length ? T("k_l2_sched", { s: scheduleSummary(kid.windows.rules) }) : T("k_l2_nosched");
     var kind = "closed";
-    if (all) {
+    if (blk) {
+      big = T("k_s_blocked", { t: blockUntilText(blk.expires_at) }); kind = "blocked"; small = T("k_s_blocked_small");
+    } else if (all) {
       big = T("k_s_all", { t: hhmm(all.expires_at) }); kind = "all"; small = sched;
     } else if (s.state === "open" && s.open_until) {
       big = T(left <= 5400 ? "k_s_open_pl_left" : "k_s_open_pl_until", { t: hhmm(s.open_until), left: leftText(left) }); kind = "open"; small = sched;
@@ -174,7 +177,8 @@
   function fillActions(node, kid) {
     clear(node);
     var groups = [];                                                       // exceptions that end in the same minute are ONE chip ("YouTube и Roblox · ещё 30 минут")
-    liveExceptions(kid).forEach(function (x) {
+    var blockedNow = liveExceptions(kid).filter(function (x) { return x.target === "block"; });
+    (blockedNow.length ? [] : liveExceptions(kid)).forEach(function (x) {
       var g = groups.filter(function (q) { return q.key === x.expires_at.slice(0, 16); })[0];
       if (!g) { g = { key: x.expires_at.slice(0, 16), at: x.expires_at, items: [] }; groups.push(g); }
       g.items.push(x);
@@ -190,7 +194,13 @@
       if (p.retry) { line.appendChild(el("button", { type: "button", "data-retry": kid.id, text: T("k_retry") })); }
       node.appendChild(line);
     }
-    if (kid.can && kid.can.grant_exceptions) { node.appendChild(el("button", { type: "button", "class": "primary kid-open", "data-open-sheet": kid.id, text: T("k_open_access") })); }
+    if (kid.can && kid.can.grant_exceptions) {
+      if (blockedNow.length) { node.appendChild(el("button", { type: "button", "class": "primary kid-open", "data-close-x": blockedNow.map(function (x) { return x.id; }).join(","), "data-kid": kid.id, "aria-label": T("k_unblock_aria"), text: T("k_unblock") })); }
+      else {
+        node.appendChild(el("button", { type: "button", "class": "primary kid-open", "data-open-sheet": kid.id, text: T("k_open_access") }));
+        node.appendChild(el("button", { type: "button", "class": "kid-block", "data-block-sheet": kid.id, text: T("k_block_btn") }));
+      }
+    }
   }
   function refreshStatus() {
     qa("[data-head-for]").forEach(function (n) { var k = kidById(n.dataset.headFor); if (k) { fillHead(n, k, n.dataset.linked === "1"); } });
@@ -230,11 +240,12 @@
   // ── the "open access" sheet ─────────────────────────────────────────────────────────────────────────────────────
   var sheet = null;
   function closeSheet() { if (sheet) { sheet.back.remove(); document.removeEventListener("keydown", sheet.onkey); var f = sheet.from; sheet = null; if (f && f.focus) { f.focus(); } } }
-  function openSheet(kid, from) {
+  function openSheet(kid, from, blockMode) {
     closeSheet();
-    var chosen = {};                                              // youtube / roblox / minecraft / all
+    var chosen = blockMode ? { block: true } : {};                // youtube / roblox / minecraft / all / block (Task 38b)
     var tiles = {}, durs = [];
     var hint = el("p", { "class": "meta sheet-hint", text: T("k_sheet_hint") });
+    if (blockMode) { hint.hidden = true; }
     function choose(t) {
       if (t === "all") { chosen = chosen.all ? {} : { all: true }; }
       else { delete chosen.all; if (chosen[t]) { delete chosen[t]; } else { chosen[t] = true; } }
@@ -250,19 +261,21 @@
       return b;
     }
     var eodAll = kid.eod ? kid.eod.all : "23:59", eodNorm = kid.eod ? kid.eod.normal : "23:59";
-    var grid1 = el("div", { "class": "choices" }, [tileBtn("youtube"), tileBtn("roblox"), tileBtn("minecraft"), tileBtn("all", T("k_all_note"))]);
+    var grid1 = blockMode ? el("p", { "class": "meta", text: T("k_block_note") }) : el("div", { "class": "choices" }, [tileBtn("youtube"), tileBtn("roblox"), tileBtn("minecraft"), tileBtn("all", T("k_all_note"))]);
     var grid2 = el("div", { "class": "durs" });
-    [["30", T("k_d_30"), 30], ["60", T("k_d_60"), 60], ["120", T("k_d_120"), 120], ["eod", T("k_d_eod"), 0]].forEach(function (d) {
-      var sub = d[0] === "eod" ? T("k_d_eod_sub", { t: eodNorm }) : null;
-      var b = el("button", { type: "button", "class": "dur", disabled: true, "data-dur": d[0] }, [el("span", { "class": "dur-name", text: d[1] }), sub ? el("span", { "class": "dur-sub", text: sub, "data-eod-sub": "1" }) : null]);
+    var durList = [["30", T("k_d_30"), 30], ["60", T("k_d_60"), 60], ["120", T("k_d_120"), 120], ["eod", T("k_d_eod"), 0]];
+    if (blockMode) { durList.push(["forever", T("k_d_forever"), 43200]); }
+    durList.forEach(function (d) {
+      var sub = d[0] === "eod" ? T("k_d_eod_sub", { t: blockMode ? "23:59" : eodNorm }) : (d[0] === "forever" ? T("k_d_forever_sub") : null);
+      var b = el("button", { type: "button", "class": "dur", disabled: !blockMode, "data-dur": d[0] }, [el("span", { "class": "dur-name", text: d[1] }), sub ? el("span", { "class": "dur-sub", text: sub, "data-eod-sub": "1" }) : null]);
       b.addEventListener("click", function () { var targets = Object.keys(chosen); closeSheet(); grant(kid, targets, d[2] ? { minutes: d[2] } : { until_end_of_day: true }); });
       durs.push(b); grid2.appendChild(b);
     });
-    var title = el("h2", { id: "sheet-title", text: T("k_sheet_title") });
+    var title = el("h2", { id: "sheet-title", text: T(blockMode ? "k_block_title" : "k_sheet_title") });
     var close = el("button", { type: "button", "class": "sheet-x", "aria-label": T("k_sheet_close"), text: "×" });
     var box = el("div", { "class": "sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "sheet-title" }, [
       el("div", { "class": "sheet-top" }, [title, close]), el("p", { "class": "meta", text: T("k_sheet_for", { name: kidName(kid) }) }),
-      el("h3", { text: T("k_sheet_what") }), grid1, el("h3", { text: T("k_sheet_how_long") }), grid2, hint]);
+      blockMode ? null : el("h3", { text: T("k_sheet_what") }), grid1, el("h3", { text: T("k_sheet_how_long") }), grid2, hint]);
     var back = el("div", { "class": "sheet-back" }, [box]);
     function onkey(ev) {
       if (ev.key === "Escape") { closeSheet(); return; }
@@ -277,7 +290,7 @@
     document.addEventListener("keydown", onkey);
     document.body.appendChild(back);
     sheet = { back: back, onkey: onkey, from: from };
-    grid1.querySelector("button").focus();
+    (blockMode ? grid2 : grid1).querySelector("button").focus();
   }
 
   // ── the snackbar: 10 s to undo ──────────────────────────────────────────────────────────────────────────────────
@@ -326,10 +339,10 @@
       });
     }());
     function done() {
-      var until = hhmm(made[0].expires_at), what = names(targets);
-      snack(T("k_snack_done", { what: what, t: until }), function () { undo(); });
+      var isBlock = targets[0] === "block", until = isBlock ? blockUntilText(made[0].expires_at) : hhmm(made[0].expires_at), what = names(targets);
+      snack(T(isBlock ? "k_snack_blocked" : "k_snack_done", { what: what, t: until }), function () { undo(); });
       confirmKid(id, function (k) { return made.every(function (m) { return liveExceptions(k).some(function (x) { return x.id === m.id; }); }); },
-                 function () { return T(targets.indexOf("all") >= 0 ? "k_applied_all" : "k_applied_until", { t: until }); }, function () { setPend(id, { kind: "busy", text: T("k_applying") }); confirmKid(id, function () { return true; }, function () { return T("k_applied_until", { t: until }); }); });
+                 function () { return T(isBlock ? "k_applied_blocked" : (targets.indexOf("all") >= 0 ? "k_applied_all" : "k_applied_until"), { t: until }); }, function () { setPend(id, { kind: "busy", text: T("k_applying") }); confirmKid(id, function () { return true; }, function () { return T("k_applied_until", { t: until }); }); });
       function undo() {
         setPend(id, { kind: "busy", text: T("k_applying") });
         var j = 0;
@@ -1006,8 +1019,9 @@
   // ── wiring ─────────────────────────────────────────────────────────────────────────────────────────────────────
   if (root.dataset.mode === "filters") { showFilters(); return; }
   root.addEventListener("click", function (ev) {
-    var o = ev.target.closest("button[data-open-sheet]"), x = ev.target.closest("button[data-close-x]"), rt = ev.target.closest("button[data-retry]");
-    if (o) { var k = kidById(o.dataset.openSheet); if (k) { openSheet(k, o); } }
+    var bl = ev.target.closest("button[data-block-sheet]"), o = ev.target.closest("button[data-open-sheet]"), x = ev.target.closest("button[data-close-x]"), rt = ev.target.closest("button[data-retry]");
+    if (bl) { var kb = kidById(bl.dataset.blockSheet); if (kb) { openSheet(kb, bl, true); } }
+    else if (o) { var k = kidById(o.dataset.openSheet); if (k) { openSheet(k, o); } }
     else if (x) { closeException(x.dataset.kid, x.dataset.closeX); }
     else if (rt) { var p = ST.pend[rt.dataset.retry]; if (p && p.retry) { p.retry(); } }
   });

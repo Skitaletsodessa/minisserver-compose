@@ -690,7 +690,7 @@ components:
       properties:
         id: {type: string}
         entity: {type: string}
-        target: {type: string, enum: [youtube, roblox, minecraft, all]}
+        target: {type: string, enum: [youtube, roblox, minecraft, all, block]}
         created_at: {type: string}
         expires_at: {type: string}
         expires_ts: {type: integer}
@@ -707,7 +707,7 @@ components:
       type: object
       required: [state, open_services, open_until, opens_at, exceptions]
       properties:
-        state: {type: string, enum: [open, closed, restricted]}
+        state: {type: string, enum: [open, closed, restricted, blocked]}
         open_services: {type: array, items: {type: string}}
         open_until: {type: [string, "null"]}
         opens_at: {type: [string, "null"]}

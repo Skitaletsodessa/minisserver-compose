@@ -241,6 +241,22 @@ class Exceptions(P):
         self.assertIn("parental_exception_grant", acts)
         self.assertIn("parental_exception_cancel", acts)
 
+    def test_block_the_network_status_lift_and_roles(self):
+        """Task 38b: «Заблокировать доступ в сеть» is the exception target `block`; a parent grants and lifts it, the status says blocked, a reader may not."""
+        e = self.e
+        self.assertEqual(e.req("POST", BASE + A + "/exceptions", who="rita", json={"target": "block", "minutes": 30}).status_code, 403)
+        r = e.req("POST", BASE + A + "/exceptions", who="dasha", json={"target": "block", "minutes": 30})
+        self.assertEqual(r.status_code, 201, r.text)
+        d = e.req("GET", BASE + A, who="ivan").json()
+        self.assertEqual((d["status"]["state"], d["status"]["open_services"]), ("blocked", []))
+        self.assertEqual([x["target"] for x in d["status"]["exceptions"]], ["block"])
+        long = e.req("POST", BASE + A + "/exceptions", who="ivan", json={"target": "block", "minutes": 43200})       # "until I lift it" crosses midnight, allowed for a block
+        self.assertEqual(long.status_code, 201, long.text)
+        self.assertEqual(e.req("POST", BASE + A + "/exceptions", who="ivan", json={"target": "block", "minutes": 43201}).status_code, 422)
+        self.assertEqual(e.req("DELETE", BASE + A + "/exceptions/" + long.json()["id"], who="dasha").status_code, 204)
+        self.assertNotEqual(e.req("GET", BASE + A, who="ivan").json()["status"]["state"], "blocked")
+        self.assertIn("parental_exception_grant", [r["action"] for r in e.db.audit_rows(8)])
+
     def test_guardrails_and_bad_bodies(self):
         e = self.e
         r = e.req("POST", BASE + A + "/exceptions", who="ivan", json={"target": "youtube", "minutes": 9999})

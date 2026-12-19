@@ -5,7 +5,7 @@ Model (what the import stores):
   devices   : [{"id", "ip", "name", "mac", "rules": [{"id","days","start","end","variables":{"opens": "youtube,roblox,minecraft"}}]}]
   lists     : {"allow_always": [...], "allow_weekdays": [...], "allow_extra": [...], "deny_extra": [...]}
   always_services : ["telegram"]            (domains come from AdGuard's own service catalogue at render time)
-  overrides : [{"client": ip, "target": "youtube"|"roblox"|"minecraft"|"all"}]   (runtime exceptions, supplied by the caller)
+  overrides : [{"client": ip, "target": "youtube"|"roblox"|"minecraft"|"all"|"block"}]   (runtime exceptions, supplied by the caller)
 A rule opens its `opens` targets while now (local) is inside its day/time window. Maps is not a target any more (Task 31, 2026-10-22): its domains sit in allow_always.
 `allow_weekdays` is kept as a mechanism - domains allowed Monday-Saturday, dropped on Sunday, no window or exception needed - and is EMPTY.
 """
@@ -24,6 +24,14 @@ SERVICE_EXTRAS = {
         "relay.skype.com",
     ),
 }
+
+
+def family_link_only():
+    """What a BLOCKED device (Task 38b, exception target `block`) may still reach: the always-on hosts that Family Link and Android itself need (supervision sync
+    `kidsmanagement-pa`, push `mtalk`/`fcm`, Play services, the connectivity probes - without them the tablets say "no internet" and Family Link stops syncing,
+    found 2026-10-05 - and the clock), NOT the weather, Maps or Telegram. Derived from the code invariant so the two cannot drift apart."""
+    from .child_invariants import REQUIRED_ALWAYS
+    return set(REQUIRED_ALWAYS) - {"accuweather.com", "awxcdn.com"}
 
 
 def is_under(domain, parents):
@@ -61,6 +69,12 @@ def render_block(policy, service_domains, now, overrides=()):
         extra_allow = extra_allow_global | set(dev.get("allow_extra") or [])
         targets = {o["target"] for o in overrides if o["client"] == ip}
         deny_rules = ["||%s^$client=%s" % (d, ip) for d in deny]
+        if "block" in targets:                                                       # Task 38b: blocked = catch-all + Family Link / Android plumbing only (windows and other exceptions ignored)
+            allowed = {d for d in family_link_only() if not is_under(d, deny)}
+            lines.append("||*^$client=%s" % ip)
+            lines += deny_rules
+            lines += ["@@||%s^$client=%s" % (d, ip) for d in sorted(allowed)]
+            continue
         if "all" in targets:
             lines += deny_rules
             continue

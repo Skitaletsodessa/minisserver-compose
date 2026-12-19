@@ -14,7 +14,7 @@ DECK = os.environ.get("COPY_DECK") or os.path.join(os.path.dirname(os.path.dirna
 DEFAULT_VIEW = ("k_", "sch_", "hh_")
 BANNED = [r"\bdns\b", r"snapshot", r"правила применены", r"заблокировано запросов", r"\bip\b", r"\bmac\b", r"\bapi\b", r"\bhttps?\b", r"\btarget\b", r"\bexception\b",
           r"guardrail", r"\bcron\b", r"\brules?\b", r"\bparity\b", r"\bsync\b", r"\bjob\b", r"ошибка \d", r"\bcode\b", r"[a-z]+_[a-z_]+"]
-LATIN_OK = {"YouTube", "Roblox", "Minecraft", "Telegram", "Android", "Mi", "WiFi"}          # brand and app names that a parent knows by their Latin spelling
+LATIN_OK = {"YouTube", "Roblox", "Minecraft", "Family", "Link", "Telegram", "Android", "Mi", "WiFi"}          # brand and app names that a parent knows by their Latin spelling
 
 
 def plain(v):

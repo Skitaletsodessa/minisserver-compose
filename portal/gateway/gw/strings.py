@@ -131,7 +131,7 @@ S.update({
     "k_unconfirmed": "Доступ назначен, но устройство пока этого не подтвердило. Подождите минуту.", "k_retry": "Повторить",
     "k_fail": "Не получилось: {why}", "k_net_fail": "Не получилось связаться с домом.",
     "k_chip": "{what} · ещё {left}", "k_chip_close": "Закрыть", "k_chip_close_aria": "Закрыть доступ: {what}",
-    "k_target_youtube": "YouTube", "k_target_roblox": "Roblox", "k_target_minecraft": "Minecraft", "k_target_all": "Всё",
+    "k_target_youtube": "YouTube", "k_target_roblox": "Roblox", "k_target_minecraft": "Minecraft", "k_target_block": "Блокировка сети", "k_block_btn": "Заблокировать доступ в сеть", "k_block_title": "Заблокировать доступ в сеть", "k_block_note": "Останется только то, что нужно родительскому контролю (Family Link) и самому телефону. Telegram, игры, видео и карты закроются.", "k_d_forever": "Пока не сниму", "k_d_forever_sub": "до разблокировки", "k_unblock": "Снять блокировку", "k_unblock_aria": "Снять блокировку сети", "k_snack_blocked": "Доступ в сеть заблокирован — до {t}", "k_applied_blocked": "Готово: доступ в сеть заблокирован до {t}", "k_s_blocked": "Доступ в сеть заблокирован до {t}", "k_s_blocked_small": "Работает только родительский контроль (Family Link)", "k_until_unblock": "снятия блокировки", "k_target_all": "Всё",
     # the sheet
     "k_sheet_title": "Открыть доступ", "k_sheet_for": "Для: {name}", "k_sheet_what": "Что открыть?", "k_sheet_how_long": "На сколько?",
     "k_all_note": "Откроется весь интернет, кроме того, что вы сами запретили, и защитных списков.",

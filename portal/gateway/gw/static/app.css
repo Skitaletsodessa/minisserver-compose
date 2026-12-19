@@ -133,6 +133,8 @@ a.iconbtn { display: inline-flex; align-items: center; justify-content: center; 
 .kid-small { color: var(--muted); font-size: .95rem; }
 .s-open .kid-big, .s-all .kid-big { color: var(--on); }
 .s-part .kid-big { color: var(--warn); }
+.s-blocked .kid-big { color: var(--off); }
+button.kid-block { min-height: 48px; width: 100%; }
 .kid-actions { display: flex; flex-direction: column; gap: 10px; }
 .chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 16px; border-radius: 999px; background: var(--on-bg); color: var(--on); font-weight: 600; min-height: 56px; }
 .chip button { border-radius: 999px; min-height: 48px; min-width: 48px; }
