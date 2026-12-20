@@ -1,5 +1,5 @@
 # Task 23 fetch relay. Pinned by digest (python:3.13.18-slim-trixie, rebuilt 2026-11-03; first pin was 3.13.16 of 2026-10-02).
-FROM python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+FROM python@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin relay \
  && mkdir /app /state && chown relay:relay /state
 COPY relay.py relayctl.py /app/
