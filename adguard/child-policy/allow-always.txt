@@ -1,5 +1,5 @@
 # GENERATED from the schedule service's child-policy snapshot (Task 29) - do not edit; change it in the portal.
-# snapshot checksum: 0c911057d42a9e40
+# snapshot checksum: 8be26c2aa0a6c1b8
 accuweather.com
 android.apis.google.com
 android.googleapis.com
