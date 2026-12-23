@@ -15,6 +15,7 @@ from . import config, door
 from .auth import GwError, sha
 from .db import iso
 from .hub import Hub
+from .strings import S
 from .releases import ReleaseError
 
 SAFE = ("GET", "HEAD", "OPTIONS")
@@ -35,6 +36,16 @@ def jload(raw):
 
 def err_response(e):
     return JSONResponse({"error": {"code": e.code, "message": e.message, "details": e.details}}, status_code=e.status, headers=e.headers)
+
+
+_MONTHS = ("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря")
+
+
+def pause_text(date):
+    """The sentence under a schedule that is switched off (Task 40)."""
+    if date == "forever":
+        return S["pz_off_forever"]
+    return S["pz_off_until"].format(d="%d %s" % (int(date[8:10]), _MONTHS[int(date[5:7]) - 1]))
 
 
 class App:
@@ -614,10 +625,12 @@ class App:
         p = self.authenticate(request)
         sid = request.path_params["id"]
         ent = await self._sched_entity(sid)
-        if not self._can_edit(p, ent):
-            raise GwError(403, "forbidden", "your role may not edit this schedule", {"schedule": sid})
         raw = await request.body()
         b = jload(raw)
+        if isinstance(b, dict) and b.get("kind") == "pause":                  # Task 40: pausing a schedule is for every parent (it only ever prevents switching ON)
+            self.need(p, "admin", "household")
+        elif not self._can_edit(p, ent):
+            raise GwError(403, "forbidden", "your role may not edit this schedule", {"schedule": sid})
 
         async def go():
             _st, js, _ = await self._proxy(p, "POST", "/v1/exceptions", body={**b, "entity_id": sid}, expect=(201,))
@@ -625,6 +638,24 @@ class App:
             return 201, js
         st, body = await self.idem(request, p, "sched.xadd:" + sid, go, body_bytes=raw)
         return JSONResponse(body, status_code=st)
+
+    async def pauses(self, p):
+        """sid -> {"id", "date" (last paused day, or "forever"), "text"} of the ACTIVE pauses (Task 40). A service that does not answer shows no pause, never an error page."""
+        out = {}
+        try:
+            st, js, _ = await self.sched.call("GET", "/v1/exceptions", self._srole(p), self._acting(p))
+        except Exception:
+            return out
+        if st != 200:
+            return out
+        today = time.strftime("%Y-%m-%d", time.localtime())
+        for x in js.get("exceptions", []):
+            if x.get("kind") != "pause" or not x.get("date"):
+                continue
+            if x["date"] != "forever" and x["date"] < today:
+                continue
+            out[x["entity"]] = {"id": x["id"], "date": x["date"], "text": pause_text(x["date"])}
+        return out
 
     async def exception_delete(self, request):
         p = self.authenticate(request)

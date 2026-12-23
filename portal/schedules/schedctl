@@ -10,6 +10,8 @@
   schedctl undo ENTITY
   schedctl effective ENTITY [ISO-TIME]
   schedctl audit [ENTITY] [LIMIT]
+  schedctl pause ENTITY off|1|3|5|7           # switch a whole schedule off until resumed, or for N days (a new pause replaces the old one)
+  schedctl resume ENTITY                     # switch the schedule back on
   schedctl exception list|add|rm ...         # add ENTITY skip_date DATE | rm ID
   schedctl vacuum add ID "Name" script.xxx LIKE_ID   # admin: a new vacuum plan entity copying windows/guardrails of LIKE_ID (a vacuum plan), starts unmanaged
   schedctl entity rm ID                      # admin: delete a plug or vacuum-plan entity (device gone); the audit keeps its definition
@@ -136,6 +138,19 @@ def main(a):
         q = "/v1/audit?limit=%s" % (rest[1] if len(rest) == 2 else "20") + ("&entity=" + rest[0] if rest else "")
         st, b, _ = call("GET", q)
         return done(st, b)
+    if c == "pause" and len(rest) == 2:                                      # pause ENTITY off|1|3|5|7  (a whole schedule switched off; a new pause replaces the old one)
+        days = rest[1] if rest[1] == "off" else (int(rest[1]) if rest[1].isdigit() else rest[1])
+        st, b, _ = call("POST", "/v1/exceptions", {"entity_id": rest[0], "kind": "pause", "days": days})
+        return done(st, b, ok=(201,))
+    if c == "resume" and len(rest) == 1:                                     # resume ENTITY: switch the schedule back on
+        st, b, _ = call("GET", "/v1/exceptions?entity=" + rest[0])
+        ids = [x["id"] for x in (b or {}).get("exceptions", []) if x["kind"] == "pause"] if st == 200 else []
+        if st != 200:
+            return done(st, b)
+        for i in ids:
+            call("DELETE", "/v1/exceptions/" + i)
+        print("resumed" if ids else "was not paused")
+        return 0
     if c == "exception" and rest:
         if rest[0] == "list":
             st, b, _ = call("GET", "/v1/exceptions" + ("?entity=" + rest[1] if len(rest) > 1 else ""))

@@ -51,6 +51,38 @@ class Web(BaseCase):
     def get(self, path, ck, **kw):
         return self.e.client.get(path, headers=ck, follow_redirects=False, **kw)
 
+    # ── Task 40: pause a whole schedule ──
+    def pause_post(self, sid, days, who="dasha"):
+        return self.e.req("POST", "/v1/schedules/%s/exceptions" % sid, who=who, json={"kind": "pause", "days": days})
+
+    def test_a_household_parent_pauses_and_resumes_the_dryer_and_a_vacuum(self):
+        for sid in ("bathroom_towels", "vacuum_livingroom"):
+            r = self.pause_post(sid, 3)
+            self.assertEqual(r.status_code, 201, r.text)
+        xs = self.e.req("GET", "/v1/schedules/bathroom_towels/exceptions", who="dasha").json()["exceptions"]
+        pause = [x for x in xs if x["kind"] == "pause"]
+        self.assertEqual(len(pause), 1)
+        self.assertEqual(self.e.req("DELETE", "/v1/exceptions/" + pause[0]["id"], who="dasha").status_code, 204)
+        # the dryer's windows are still not editable by the household member
+        self.assertEqual(self.e.req("POST", "/v1/schedules/bathroom_towels/exceptions", who="dasha", json={"kind": "skip_date", "date": "2099-01-01"}).status_code, 403)
+
+    def test_bad_days_and_a_readonly_account(self):
+        self.assertEqual(self.pause_post("plant_rack1", 2).status_code, 422)
+        self.assertEqual(self.pause_post("plant_rack1", 3, who="ola").status_code, 403)
+
+    def test_the_pages_show_the_pause_and_the_buttons(self):
+        ck = self.cookie(self.login())
+        self.assertEqual(self.pause_post("plant_rack1", "off", who="ivan").status_code, 201)
+        home = self.get("/home", ck).text
+        self.assertIn("Расписание выключено, пока вы его не включите.", home)
+        s = self.get("/settings/plant_rack1", ck).text
+        self.assertIn('id="pause-resume"', s)
+        self.assertEqual(re.findall(r'data-days="([0-9a-z]+)"', s), ["off", "1", "3", "5", "7"])
+        other = self.get("/settings/plant_rack2", ck).text
+        self.assertNotIn('id="pause-resume"', other)
+        self.assertIn("Расписание включено.", other)
+
+
     # ── login ──
     def test_login_page_and_the_headers_of_every_html_response(self):
         r = self.e.client.get("/login")

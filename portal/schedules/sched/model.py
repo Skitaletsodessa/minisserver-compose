@@ -313,7 +313,7 @@ def validate_exception(entity, body, today):
     probs = []
     kind = body.get("kind")
     out = {"kind": kind}
-    allowed = {"kind", "entity_id", "date"}
+    allowed = {"kind", "entity_id", "date", "days"}
     for k in body:
         if k not in allowed:
             probs.append(problem("unknown_key", k, "unknown field '%s'" % k))
@@ -327,15 +327,52 @@ def validate_exception(entity, body, today):
             probs.append(problem("far", "date", "a skipped date is limited to one year ahead"))
         else:
             out["date"] = d.isoformat()
+    elif kind == "pause":
+        days = body.get("days")
+        if days != PAUSE_OFF and not (isinstance(days, int) and not isinstance(days, bool) and days in PAUSE_DAYS):
+            probs.append(problem("days", "days", "days must be one of %s or \"%s\"" % (", ".join(str(x) for x in PAUSE_DAYS), PAUSE_OFF)))
+        else:
+            out["days"] = days
     else:
-        probs.append(problem("kind", "kind", "kind must be skip_date"))
+        probs.append(problem("kind", "kind", "kind must be skip_date or pause"))
     return out, probs
+
+
+# A PAUSE switches a whole schedule off (Task 40, 2026-12-23): "off" until it is switched on again, or for N days. It is stored as the LAST paused date
+# (or "forever") and expanded into skip dates when rendered, so HA needs nothing new: a skipped date drops the on/trigger edges and keeps the off edges.
+PAUSE_DAYS = (1, 3, 5, 7)
+PAUSE_OFF = "off"
+PAUSE_FOREVER = "forever"
+PAUSE_FOREVER_SPAN = 365
+
+
+def pause_last_date(kind, rules, now, days):
+    """The last paused date. N days count from today when an on/trigger edge is still ahead today, else from tomorrow ("1 day" at 21:00 must not mean nothing)."""
+    if days == PAUSE_OFF:
+        return PAUSE_FOREVER
+    now = now.astimezone(TZ)
+    minute = now.hour * 60 + now.minute
+    first = now.date()
+    if not any(a in ("on", "trigger") and m > minute for m, a, _r in day_edges(kind, rules, first)):
+        first = first + dt.timedelta(days=1)
+    return (first + dt.timedelta(days=days - 1)).isoformat()
 
 
 # ── edges and effective state ─────────────────────────────────────────────────
 
-def skip_dates(exceptions):
-    return {e["date"] for e in exceptions if e["kind"] == "skip_date"}
+def skip_dates(exceptions, today=None):
+    out = set()
+    for e in exceptions:
+        if e["kind"] == "skip_date":
+            out.add(e["date"])
+        elif e["kind"] == "pause" and e.get("date"):
+            d0 = today or dt.datetime.now(TZ).date()
+            last = d0 + dt.timedelta(days=PAUSE_FOREVER_SPAN) if e["date"] == PAUSE_FOREVER else dt.date.fromisoformat(e["date"])
+            d = d0
+            while d <= last:
+                out.add(d.isoformat())
+                d += dt.timedelta(days=1)
+    return out
 
 
 def day_edges(kind, rules, date, skips=()):
@@ -397,7 +434,7 @@ def next_edge(kind, rules, at, skips=()):
 def effective(entity, rules, exceptions, at):
     """What the schedule says at `at`: {state, next_edge{at, action, rule}, skipped_today}."""
     at = at.astimezone(TZ)
-    skips = skip_dates(exceptions)
+    skips = skip_dates(exceptions, at.date())
     st = target_state(entity["kind"], rules, at, skips)
     ne = next_edge(entity["kind"], rules, at, skips)
     return {"entity": entity["id"], "at": at.isoformat(), "state": st,

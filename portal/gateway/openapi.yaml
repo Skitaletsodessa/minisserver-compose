@@ -523,11 +523,11 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     post:
       operationId: addException
-      summary: Proxy. skip_date {date}
+      summary: "Proxy. skip_date {date}, or pause {days 1, 3, 5, 7 or off} (any parent; a new pause replaces the old one; delete the exception to switch the schedule back on)"
       parameters: [{$ref: "#/components/parameters/Id"}, {$ref: "#/components/parameters/Idem"}]
       requestBody:
         required: true
-        content: {application/json: {schema: {type: object, required: [kind], properties: {kind: {type: string, enum: [skip_date]}, date: {type: string}}}}}
+        content: {application/json: {schema: {type: object, required: [kind], properties: {kind: {type: string, enum: [skip_date, pause]}, date: {type: string}, days: {oneOf: [{type: integer, enum: [1, 3, 5, 7]}, {type: string, enum: [off]}]}}}}}
       responses:
         "201": {description: created, content: {application/json: {schema: {type: object, required: [id], properties: {id: {type: string}}}}}}
         "401": {$ref: "#/components/responses/Error"}

@@ -93,7 +93,7 @@ def routes(app):
         if r:
             return r
         devices = await a.core.devices_view(p)
-        return page(request, "home.html", me=p, devices=devices, vacuums=a.core.vacuums_view(p), ha_link=a.ha.link)
+        return page(request, "home.html", me=p, devices=devices, vacuums=a.core.vacuums_view(p), ha_link=a.ha.link, pauses=await a.pauses(p))
 
     async def settings(request):
         p, r = me_or_redirect(request)
@@ -107,7 +107,8 @@ def routes(app):
             raise a.sched.translate_error(st, js)
         js["can_edit"] = a._can_edit(p, ent)
         doc = {"id": sid, "etag": hd.get("ETag") or hd.get("etag"), "schedule": js, "kind": ent["kind"], "name": ent["name"]}
-        return page(request, "settings.html", me=p, ent=ent, doc_json=json.dumps(doc, ensure_ascii=False).replace("<", "\\u003c"), can_edit=js["can_edit"])
+        return page(request, "settings.html", me=p, ent=ent, doc_json=json.dumps(doc, ensure_ascii=False).replace("<", "\\u003c"), can_edit=js["can_edit"],
+                    pause=(await a.pauses(p)).get(sid), can_pause=p["role"] in ("admin", "household"))
 
     async def services(request):
         p, r = me_or_redirect(request)

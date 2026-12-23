@@ -171,7 +171,7 @@ paths:
         "429": {$ref: "#/components/responses/Error"}
     post:
       operationId: addException
-      summary: "skip_date (date). A timed switch-on is a run (/v1/runs)."
+      summary: "skip_date (date) or pause (days: 1, 3, 5, 7 or \"off\" = until deleted; a new pause replaces the old one; stored as the last paused date or \"forever\"). A timed switch-on is a run (/v1/runs)."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ExceptionRequest"}}}
@@ -663,8 +663,9 @@ components:
       additionalProperties: false
       properties:
         entity_id: {type: string}
-        kind: {type: string, enum: [skip_date]}
+        kind: {type: string, enum: [skip_date, pause]}
         date: {type: string}
+        days: {description: "pause only: 1, 3, 5, 7 or the string off", oneOf: [{type: integer, enum: [1, 3, 5, 7]}, {type: string, enum: [off]}]}
     Actor:
       type: object
       required: [token, name, role]

@@ -33,6 +33,7 @@
       {% if d.next_edge %}<span class="edge"> · {{ t('next_edge_' + d.next_edge.action, t=hhmm(d.next_edge.at)) }}</span>{% endif %}
       {% if d.power_w is not none %}<span class="pw"> · {{ t('power', w=d.power_w|round(0)|int) }}</span>{% endif %}
     </p>
+    {% if pauses.get(d.schedule_id) %}<p class="meta pause-line">{{ pauses[d.schedule_id].text }}</p>{% endif %}
     <p class="note" role="status" {% if not d.stale %}hidden{% endif %}>{{ t('stale') }}</p>
   </article>
 {% endfor %}
@@ -54,6 +55,7 @@
       <button data-action="vac-resume" {% if not (me.role in ("admin", "household")) or v.state != "paused" %}disabled{% endif %}>{{ t("resume") }}</button>
       <button data-action="vac-dock" {% if not (me.role in ('admin', 'household')) %}disabled{% endif %}>{{ t("cancel_start") if (v.running_scenario and v.state in ("docked", "idle")) else t("dock") }}</button>
     </div>
+    {% if v.schedule_id and pauses.get(v.schedule_id) %}<p class="meta pause-line">{{ pauses[v.schedule_id].text }}</p>{% endif %}
     <p class="note" role="status" hidden></p>
   </article>
 {% endfor %}

@@ -187,6 +187,24 @@
 
   // ── schedule editor of a device (plug, vacuum plan): plain words, day chips, times in 15-minute steps (Task 31 Part D) ─────────────────────────────
   // Behaviour and API are unchanged: the same PUT with If-Match, preview and undo; the guardrails are still enforced by the service, the controls just do not offer what it would refuse.
+  function initPause() {                                                         // Task 40: switch a whole schedule off (until switched on / 1, 3, 5, 7 days)
+    var box = q("#pause-box"), msg = q("#pause-msg");
+    if (!box) { return; }
+    function say(t, bad) { msg.hidden = !t; msg.textContent = t || ""; msg.className = "msg" + (bad ? " err" : ""); }
+    function done(r, okText) {
+      if (!r.ok) { say(T("pz_fail", { m: errText(r.json && r.json.error) }), true); return; }
+      say(okText);
+      setTimeout(function () { location.reload(); }, 600);
+    }
+    Array.prototype.forEach.call(box.querySelectorAll("#pause-opts button"), function (b) {
+      b.addEventListener("click", function () {
+        var d = b.dataset.days;
+        api("POST", "/v1/schedules/" + box.dataset.sid + "/exceptions", { kind: "pause", days: d === "off" ? "off" : parseInt(d, 10) }).then(function (r) { done(r, T("pz_done_off")); });
+      });
+    });
+    var rs = q("#pause-resume");
+    if (rs) { rs.addEventListener("click", function () { api("DELETE", "/v1/exceptions/" + box.dataset.xid).then(function (r) { done(r, T("pz_done_on")); }); }); }
+  }
   function initEditor() {
     var doc = JSON.parse(document.getElementById("doc").textContent);
     var isPlug = doc.kind === "plug";
@@ -357,6 +375,7 @@
       var bd = q(".badge", c); bd.className = "badge b-" + d.badge; q(".btext", bd).textContent = T("badge_" + d.badge);
     } });
   } else if (page === "settings") {
+    initPause();
     initEditor();
   }
   if (document.body.dataset.app === "yes" && page !== "home" && page !== "services") { listen({ release: announceRelease }); }          // every other page of the app: the same one-line announcement

@@ -208,7 +208,7 @@ class Store(ChildMixin):
         out = [{"id": r["id"], "entity": r["entity_id"], "kind": r["kind"], "date": r["date"], "until": r["until"], "state": r["state"],
                 "created_by": json.loads(r["created_by"]), "created_at": r["created_at"]} for r in rows]
         for x in out:
-            x["date"] = x["date"] if x["kind"] == "skip_date" else None
+            x["date"] = x["date"] if x["kind"] in ("skip_date", "pause") else None
         return out
 
     def _exceptions_for_model(self, eid):
@@ -222,7 +222,7 @@ class Store(ChildMixin):
         ents = []
         for e in self.entities():
             s = self.schedule(e["id"])
-            skips = sorted(d for d in model.skip_dates(self._exceptions_for_model(e["id"])) if dt.date.fromisoformat(d) >= today)
+            skips = sorted(d for d in model.skip_dates(self._exceptions_for_model(e["id"]), today) if dt.date.fromisoformat(d) >= today)
             runs = [{k: x[k] for k in ("id", "started_at", "ends_at", "ended_at", "start_ts", "end_ts", "effective_end_ts", "started_by", "status")}
                     for x in self.runs(e["id"], since_ts=int(self._now().timestamp()) - 36 * 3600)] if e["kind"] == "plug" else []
             ents.append({**e, "tz": s["tz"], "version": s["version"], "rules": s["rules"], "skip_dates": skips,
@@ -606,20 +606,30 @@ class Store(ChildMixin):
         self.publish()
         return self.entity(eid), True
 
-    def add_exception(self, actor, eid, body, today=None):
-        today = today or dt.datetime.now(model.TZ).date()
+    def add_exception(self, actor, eid, body, today=None, now=None):
+        today = today or (now.astimezone(model.TZ).date() if now else dt.datetime.now(model.TZ).date())
         with self._tx():
             ent = self.entity(eid)
             if ent["kind"] == "child_window":
                 raise Forbidden("a child device has its own exceptions: POST /v1/child/{id}/exceptions")
-            self._check_editor(actor, ent)
+            if body.get("kind") == "pause":
+                if actor["role"] not in ("admin", "household"):
+                    raise Forbidden("pausing a schedule needs a parent account")     # a pause only ever prevents switching ON: no per-entity household flag needed
+            else:
+                self._check_editor(actor, ent)
             ex, probs = model.validate_exception(ent, body, today)
             if probs:
                 raise model.ValidationError(probs)
+            replaced = None
+            if ex["kind"] == "pause":
+                ex["date"] = model.pause_last_date(ent["kind"], self.schedule(eid)["rules"], now or dt.datetime.now(model.TZ), ex["days"])
+                old = self.db.execute("SELECT id, date FROM exceptions WHERE entity_id=? AND kind='pause'", (eid,)).fetchall()
+                replaced = [{"id": r["id"], "date": r["date"]} for r in old]
+                self.db.execute("DELETE FROM exceptions WHERE entity_id=? AND kind='pause'", (eid,))
             xid = "x" + uuid.uuid4().hex[:10]
             self.db.execute("INSERT INTO exceptions(id,entity_id,kind,date,until,state,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)",
                             (xid, eid, ex["kind"], ex.get("date"), ex.get("until"), ex.get("state"), canon(actor), self.clock()))
-            seq = self._audit(actor, "exception_add", eid, None, {"id": xid, **ex})
+            seq = self._audit(actor, "exception_add", eid, ({"replaced": replaced} if replaced else None), {"id": xid, **ex})
         self._mirror_audit(seq)
         self.publish()
         return xid
@@ -630,7 +640,11 @@ class Store(ChildMixin):
             if not r:
                 raise NotFound(xid)
             ent = self.entity(r["entity_id"])
-            self._check_editor(actor, ent)
+            if r["kind"] == "pause":
+                if actor["role"] not in ("admin", "household"):
+                    raise Forbidden("switching a schedule back on needs a parent account")
+            else:
+                self._check_editor(actor, ent)
             self.db.execute("DELETE FROM exceptions WHERE id=?", (xid,))
             seq = self._audit(actor, "exception_delete", ent["id"], {"id": xid, "kind": r["kind"], "date": r["date"], "until": r["until"], "state": r["state"]}, None)
         self._mirror_audit(seq)
