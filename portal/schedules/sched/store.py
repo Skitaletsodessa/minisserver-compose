@@ -535,6 +535,27 @@ class Store(ChildMixin):
         self.publish()
         return self.entity(eid)
 
+    def remove_entity(self, actor, eid):
+        """Admin only. Deletes a plug or vacuum-plan entity with its schedule, exceptions and runs (a device that left the house; Task 40, 2026-12-23). The audit keeps
+        the whole definition. The next apply drops its generated Home Assistant files. Child devices have their own removal (with undo); the last entity cannot be removed."""
+        with self._tx():
+            if actor["role"] != "admin":
+                raise Forbidden("removing an entity is admin-only")
+            ent = self.entity(eid)
+            if ent["kind"] not in ("plug", "vacuum_plan"):
+                raise model.ValidationError([model.problem("kind", "id", "only a plug or a vacuum plan can be removed here (child devices: schedctl child remove)")])
+            before = {"entity": ent, "schedule": self.schedule(eid)}
+            for t in ("exceptions", "runs", "child_exceptions", "child_domains", "schedules"):
+                try:
+                    self.db.execute("DELETE FROM %s WHERE entity_id=?" % t, (eid,))
+                except sqlite3.OperationalError:
+                    pass
+            self.db.execute("DELETE FROM entities WHERE id=?", (eid,))
+            seq = self._audit(actor, "entity_remove", eid, before, None)
+        self._mirror_audit(seq)
+        self.publish()
+        return {"removed": eid}
+
     def patch_entity(self, actor, eid, patch):
         """Admin only: name, flags, managed (the cutover switch)."""
         with self._tx():

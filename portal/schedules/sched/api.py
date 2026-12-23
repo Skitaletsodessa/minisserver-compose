@@ -183,6 +183,12 @@ class App:
             return err(400, "bad_body", "an object with id, name, ha_target and like (strings), and optionally kind (plug | vacuum_plan), is required")
         return self._guard(lambda: JSONResponse(self.store.add_plug(who, data["id"], data["name"], data["ha_target"], data["like"], data.get("kind", "plug")), status_code=201))
 
+    async def entity_remove(self, request):
+        who, e = self.authenticate(request, "admin")
+        if e:
+            return e
+        return self._guard(lambda: JSONResponse(self.store.remove_entity(who, request.path_params["id"])))
+
     async def entity_patch(self, request):
         who, e = self.authenticate(request, "admin")
         if e:
@@ -626,6 +632,7 @@ def build(store, apply_status_path=None, clock=time.time, background=True):
         Route("/v1/entities", a.entities, methods=["GET"]),
         Route("/v1/entities", a.entity_add, methods=["POST"]),
         Route("/v1/entities/{id}", a.entity_patch, methods=["PATCH"]),
+        Route("/v1/entities/{id}", a.entity_remove, methods=["DELETE"]),
         Route("/v1/entities/{id}/guardrails", a.guardrails_put, methods=["PUT"]),
         Route("/v1/schedules", a.schedules, methods=["GET"]),
         Route("/v1/schedules/{id}", a.schedule_get, methods=["GET"]),

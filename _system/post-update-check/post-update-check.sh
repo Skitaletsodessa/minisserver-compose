@@ -53,7 +53,7 @@ except Exception as e:
     print("  FAIL  HA API: %s" % e); raise SystemExit(0)
 by = {s["entity_id"]: s["state"] for s in st}
 print("  OK    HA API answers, %d entities" % len(by))
-for e in ("vacuum.eta_tiger", "vacuum.xiaomi_c102gl_cadb_robot_cleaner", "vacuum.xiaomi_ov51gl_e160_robot_cleaner", "vacuum.xiaomi_ov51gl_b5f6_robot_cleaner"):
+for e in ("vacuum.xiaomi_ov51gl_e160_robot_cleaner", "vacuum.xiaomi_ov51gl_b5f6_robot_cleaner"):
     print("  %-5s %s = %s" % ("OK" if by.get(e) not in (None, "unavailable", "unknown") else "WARN", e, by.get(e)))
 off = [e for e in ("switch.bathroom_towels", "switch.bedroom_parrot", "switch.living_room_rack", "switch.livingroom_rack_big", "switch.kitchen_orchids", "switch.minisserver", "switch.citrus_2nd_floor") if by.get(e) in (None, "unavailable")]
 print("  %-5s plugs unavailable: %s" % ("OK" if not off else "WARN", off or "none"))

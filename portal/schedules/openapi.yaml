@@ -61,6 +61,17 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "422": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeEntity
+      summary: Admin only. Deletes a plug or vacuum-plan entity (device gone) with its schedule, exceptions and runs; the audit keeps the definition
+      parameters: [{$ref: "#/components/parameters/EntityId"}]
+      responses:
+        "200": {description: removed, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
   /v1/entities/{id}/guardrails:
     put:
       operationId: putGuardrails

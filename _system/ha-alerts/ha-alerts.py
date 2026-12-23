@@ -160,32 +160,23 @@ VACUUMS = {                                         # key: (label, vacuum entity
                     "script.vacuum_bedroom_plan", "Vacuum Bedroom"),
     "ov51gl_b5f6": ("Пылесос H40 (гостиная)", "vacuum.xiaomi_ov51gl_b5f6_robot_cleaner", "xiaomi_ov51gl_b5f6",
                     "script.vacuum_livingroom_plan", "Vacuum Livingroom"),
-    "c102gl_cadb": ("Пылесос X20+", "vacuum.xiaomi_c102gl_cadb_robot_cleaner", "xiaomi_c102gl_cadb",
-                    "script.vacuum_x20_plan", "Vacuum X20"),
-    "eta_tiger": ("Пылесос Tiger", "vacuum.eta_tiger", "eta_tiger",       # consumable sensors do not follow the xiaomi_miot names: skipped (raw minutes, not percent)
-                  "script.vacuum_tiger_plan", "Vacuum Tiger"),
 }
 VACUUM_CONSUMABLES = (("filter_life_level", "фильтр"), ("mop_life_level", "моп"), ("dust_bag_life_level", "мешок для пыли"),
                       ("brush_life_level", "щётка (1)"), ("brush_life_level_2", "щётка (2)"))
 VACUUM_STUCK_STATES = ("paused", "error", "idle")   # idle = stopped off the dock; vacuum.fault is a sticky code and is never used
 VACUUM_STUCK_SECS = 30 * 60
 VACUUM_UNAVAIL_QUIET_SECS = 60 * 60
-# Robots whose most common stop is a water-station fault (X20+: empty clean tank, full dirty tank; 2026-11-09 Ivan: the clean tank was empty).
-# The X20+ shows NO tank level at rest (all 133 MIoT properties compared with the tanks pulled out, 2026-11-09), so the only signal is the
-# robot's own "error" state: tell Ivan after 3 minutes, in words, instead of after the generic 30-minute "stuck".
-VACUUM_WATER_ERROR_SECS = {"c102gl_cadb": 3 * 60}
+# Robots whose most common stop is a water-station fault: key -> seconds after which an error state is reported in words (none now; the X20+ was sold 2026-12).
+VACUUM_WATER_ERROR_SECS = {}
 VACUUM_UNAVAIL_ESCALATE_SECS = 6 * 3600
-# Task 32: robots WITHOUT a plan script or schedule (the ETA Tiger: only calls made by a person or by the agent's supervised tests).
-# key: (label, vacuum entity, battery sensor). Entity ids confirmed 2026-11-03 (an entity that does not exist is skipped).
-PLANLESS_VACUUMS = {
-    "tiger": ("Пылесос ETA Tiger", "vacuum.eta_tiger", "sensor.eta_tiger_battery"),
-}
+# Robots WITHOUT a plan script or schedule (none now; the ETA Tiger was sold 2026-12). key: (label, vacuum entity, battery sensor).
+PLANLESS_VACUUMS = {}
 PLANLESS_ERROR_SECS = 5 * 60                        # a fault is reported after 5 minutes (a flicker is not)
 PLANLESS_RUN_MAX_SECS = 3 * 3600                    # cleaning/returning without a pause longer than a full battery allows (160 min + return)
 PLANLESS_CHARGE_STALL_SECS = 3 * 3600               # docked for this long and the battery did not rise while below 90 %
 PLAN_DUE_GRACE = 2 * 3600
 PLAN_HUNG_SECS = 4 * 3600
-PLAN_HUNG_BY_SCRIPT = {"script.vacuum_x20_plan": 6 * 3600}     # four rooms with mop washes: longer than the H40 plans
+PLAN_HUNG_BY_SCRIPT = {}                            # per-script override of PLAN_HUNG_SECS (none now)
 PLAN_ALERT_FROM = 1792151514                        # earlier plan runs never wrote the 'ПЛАН ВЫПОЛНЕН' line
 PLAN_DONE_MARK = "ПЛАН ВЫПОЛНЕН"
 # Task 28: a person who stops a running plan through the portal gateway leaves one JSON line here ({ts, script, person, action}, no secret);
