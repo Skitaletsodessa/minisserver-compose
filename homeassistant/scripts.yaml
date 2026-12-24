@@ -13,6 +13,7 @@ reconcile_all_plugs:
 # "Turbo" = mode Full Speed, "medium water" = Level2 (confirmed in the Mi Home mode screen, 2026-10-16: suction Silent/Standard/Strong/Turbo = Silent/Basic/Strong/Full Speed, water Level 1-3, path and times are left as set).
 # After every phase the robot returns to the dock by itself; "dust" = wait for the station to empty the bin
 # (status stationworking, ~11 s) and press Start Dust Arrest if it does not start by itself.
+# Room ids since the map rebuild (2026-12-24, read from the robot): 8 Koridor (hallway), 9 Bathroom, 3 Living room, 11 Kitchen; 12 = an unnamed extra room, not cleaned.
 # The room ids are literal strings in params (a templated "[10]" is turned into a list by HA and the robot ignores it).
 # Before each phase the cleaning type is set and checked, and after the start the cleaning type the robot reports
 # is checked (not its status: the H40 says "sweeping" in mop mode too - found in the first run, 2026-10-16):
@@ -45,10 +46,10 @@ vacuum_livingroom_plan:
     ctime: sensor.xiaomi_ov51gl_b5f6_cleaning_time
     skip_n: "{{ skip_phases | default(0) | int(0) }}"
     phases:
-      - {room: 10, kind: vacuum, dust: true}
-      - {room: 9, kind: vacuum, dust: true}
-      - {room: 13, kind: vacuum, dust: true}
       - {room: 8, kind: vacuum, dust: true}
+      - {room: 9, kind: vacuum, dust: true}
+      - {room: 3, kind: vacuum, dust: true}
+      - {room: 11, kind: vacuum, dust: true}
   sequence:
     - if: "{{ states(st) not in ['charging', 'charged'] }}"
       then:
@@ -64,7 +65,7 @@ vacuum_livingroom_plan:
         sequence:
           - variables:
               kind: "{{ repeat.item.kind }}"
-              room_name: "{{ {8: 'Кухня', 9: 'Ванная', 10: 'Коридор', 13: 'Гостиная'}[repeat.item.room] }}"
+              room_name: "{{ {11: 'Кухня', 9: 'Ванная', 8: 'Коридор', 3: 'Гостиная'}[repeat.item.room] }}"
               phase: "{{ room_name }}, {{ 'уборка' if repeat.item.kind == 'vacuum' else 'протирка' }}"
               want_type: "{{ 'Sweep' if repeat.item.kind == 'vacuum' else 'Mop' }}"
               want_code: "{{ 1 if repeat.item.kind == 'vacuum' else 2 }}"
@@ -119,30 +120,6 @@ vacuum_livingroom_plan:
                 error: true
           # start exactly this room
           - choose:
-              - conditions: "{{ repeat.item.room == 10 }}"
-                sequence:
-                  - action: xiaomi_miot.call_action
-                    data:
-                      entity_id: vacuum.xiaomi_ov51gl_b5f6_robot_cleaner
-                      siid: 2
-                      aiid: 16
-                      params: ["[10]"]
-              - conditions: "{{ repeat.item.room == 9 }}"
-                sequence:
-                  - action: xiaomi_miot.call_action
-                    data:
-                      entity_id: vacuum.xiaomi_ov51gl_b5f6_robot_cleaner
-                      siid: 2
-                      aiid: 16
-                      params: ["[9]"]
-              - conditions: "{{ repeat.item.room == 13 }}"
-                sequence:
-                  - action: xiaomi_miot.call_action
-                    data:
-                      entity_id: vacuum.xiaomi_ov51gl_b5f6_robot_cleaner
-                      siid: 2
-                      aiid: 16
-                      params: ["[13]"]
               - conditions: "{{ repeat.item.room == 8 }}"
                 sequence:
                   - action: xiaomi_miot.call_action
@@ -151,6 +128,30 @@ vacuum_livingroom_plan:
                       siid: 2
                       aiid: 16
                       params: ["[8]"]
+              - conditions: "{{ repeat.item.room == 9 }}"
+                sequence:
+                  - action: xiaomi_miot.call_action
+                    data:
+                      entity_id: vacuum.xiaomi_ov51gl_b5f6_robot_cleaner
+                      siid: 2
+                      aiid: 16
+                      params: ["[9]"]
+              - conditions: "{{ repeat.item.room == 3 }}"
+                sequence:
+                  - action: xiaomi_miot.call_action
+                    data:
+                      entity_id: vacuum.xiaomi_ov51gl_b5f6_robot_cleaner
+                      siid: 2
+                      aiid: 16
+                      params: ["[3]"]
+              - conditions: "{{ repeat.item.room == 11 }}"
+                sequence:
+                  - action: xiaomi_miot.call_action
+                    data:
+                      entity_id: vacuum.xiaomi_ov51gl_b5f6_robot_cleaner
+                      siid: 2
+                      aiid: 16
+                      params: ["[11]"]
           - wait_template: "{{ states(st) in ['sweeping', 'mopping', 'sweeping and mopping'] }}"
             timeout: '00:03:00'
             continue_on_timeout: true
