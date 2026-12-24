@@ -30,3 +30,4 @@
 2026-12-19 04:35 | minisserver | boot | kernel: 6.12.121+deb13-amd64>6.12.122+deb13-amd64 | apt: - | containers: - | check: OK
 2026-12-20 11:12 | minisserver | containers | kernel: - | apt: - | containers: homeassistant ghcr.io/home-assist, relay sha256:608ead88b4be, portal-schedules sha256:608ead88b4be, portal-gateway sha256:608ead88b4be | check: OK
 2026-12-22 03:32 | minisserver | apt | kernel: - | apt: sudo 1.9.16p2-3+deb13u5>1.9.16p2-3+deb13u8 | containers: - | check: OK
+2026-12-24 03:35 | minisserver | apt | kernel: - | apt: sudo 1.9.16p2-3+deb13u8>1.9.16p2-3+deb13u9 | containers: - | check: OK
