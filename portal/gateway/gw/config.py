@@ -82,7 +82,8 @@ VACUUM_SEED = {
                               "evening": {"name": "Турбо + мойка", "description": "Спальня: пылесос Turbo, затем протирка Level 3.", "variables": {"plan": "evening"}}}},
     "livingroom": {"name": "Пылесос — гостиная", "vacuum": "vacuum.xiaomi_ov51gl_b5f6_robot_cleaner", "script": "script.vacuum_livingroom_plan",
                    "schedule_id": "vacuum_livingroom", "icon": "vacuum",
-                   "scenarios": {"full": {"name": "Полная уборка", "description": "Коридор, ванная, гостиная, кухня по очереди: только пылесос Turbo, мусор выгружается после каждой комнаты.", "variables": {}}}},
+                   "scenarios": {"full": {"name": "Полная уборка", "description": "Коридор, ванная, гостиная, кухня по очереди: только пылесос Turbo, мусор выгружается после каждой комнаты.", "variables": {}},
+                              "mop": {"name": "Мойка полов", "description": "Коридор, ванная, гостиная, кухня по очереди: только мойка полов (вода Level 2), без пылесоса. Запуск вручную.", "variables": {"plan": "mop"}}}},
 }
 
 # keyword -> icon key (matched against the lower-cased display name and id); Russian and English; first match by priority wins

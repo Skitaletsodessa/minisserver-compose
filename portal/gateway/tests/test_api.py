@@ -260,9 +260,14 @@ class Vacuums(Base):
         v = {x["id"]: x for x in self.e.req("GET", "/v1/vacuums", who="dasha").json()["vacuums"]}
         self.assertEqual(sorted(v), ["bedroom", "livingroom"])
         self.assertEqual([s["id"] for s in v["bedroom"]["scenarios"]], ["morning", "evening"])
-        self.assertEqual([s["id"] for s in v["livingroom"]["scenarios"]], ["full"])
+        self.assertEqual([s["id"] for s in v["livingroom"]["scenarios"]], ["full", "mop"])
         self.assertEqual((v["bedroom"]["state"], v["bedroom"]["battery"], v["bedroom"]["can_start"], v["bedroom"]["schedule_id"]), ("docked", 100, True, "vacuum_bedroom"))
         self.assertFalse(self.e.req("GET", "/v1/vacuums", who="ola").json()["vacuums"][0]["can_start"])
+
+    def test_livingroom_mop_scenario_starts_the_same_script_with_plan_mop(self):
+        j = self.e.req("POST", "/v1/vacuums/livingroom/scenarios/mop/start", who="dasha").json()
+        self.assertEqual((j["outcome"], j["scenario"]), ("confirmed", "mop"))
+        self.assertEqual(self.e.ha.calls, [("script", "turn_on", "script.vacuum_livingroom_plan", {"variables": {"plan": "mop"}})])
 
     def test_start_runs_the_existing_script_with_its_variables_and_is_confirmed(self):
         j = self.e.req("POST", "/v1/vacuums/bedroom/scenarios/evening/start", who="dasha").json()
