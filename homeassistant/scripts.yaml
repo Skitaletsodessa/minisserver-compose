@@ -13,6 +13,7 @@ reconcile_all_plugs:
 # "Turbo" = mode Full Speed, "medium water" = Level2 (confirmed in the Mi Home mode screen, 2026-10-16: suction Silent/Standard/Strong/Turbo = Silent/Basic/Strong/Full Speed, water Level 1-3, path and times are left as set).
 # After every phase the robot returns to the dock by itself; "dust" = wait for the station to empty the bin
 # (status stationworking, ~11 s) and press Start Dust Arrest if it does not start by itself.
+# Since 2026-12-25 the script has a field plan: vacuum (default, the 10:00 schedule) or mop (floor mopping only, same rooms, from the portal card button).
 # Room ids (Ivan 2026-12-25, equal to the room names in Mi Home, read back from the robot): 8 Koridor (hallway), 9 Bathroom, 13 Living room, 11 Kitchen. Re-read them with xiaomi_miot.get_properties siid 2 piid 16 after any map change.
 # The room ids are literal strings in params (a templated "[10]" is turned into a list by HA and the robot ignores it).
 # Before each phase the cleaning type is set and checked, and after the start the cleaning type the robot reports
@@ -26,10 +27,18 @@ reconcile_all_plugs:
 # 2026-11-03 (Ivan): the plan is now VACUUM ONLY, Turbo, one phase per room (Koridor, Bathroom, Living room, Kitchen) with the bin emptied after each room; the mop phases
 # were removed (the comments below still describe the mop handling, which no longer runs). Scheduled daily at 10:00 (schedule entity vacuum_livingroom).
 vacuum_livingroom_plan:
-  alias: 'Vacuum Livingroom: vacuum only (Turbo), room by room, dust emptied after each room'
+  alias: 'Vacuum Livingroom: room by room, vacuum only (Turbo, default) or floor mop only (plan: mop)'
   mode: single
   max_exceeded: silent
   fields:
+    plan:
+      description: 'vacuum = vacuum only on Turbo, bin emptied after each room (the daily 10:00 plan, default); mop = floor mopping only (water Level2), same rooms, started by hand from the portal card.'
+      default: vacuum
+      selector:
+        select:
+          options:
+            - vacuum
+            - mop
     skip_phases:
       description: 'How many first phases (rooms) to skip (0 = the whole plan). Phases since 2026-11-03: 1 Koridor, 2 Bathroom, 3 Living room, 4 Kitchen (vacuum only).'
       default: 0
@@ -45,11 +54,12 @@ vacuum_livingroom_plan:
     area: sensor.xiaomi_ov51gl_b5f6_cleaning_area
     ctime: sensor.xiaomi_ov51gl_b5f6_cleaning_time
     skip_n: "{{ skip_phases | default(0) | int(0) }}"
-    phases:
-      - {room: 8, kind: vacuum, dust: true}
-      - {room: 9, kind: vacuum, dust: true}
-      - {room: 13, kind: vacuum, dust: true}
-      - {room: 11, kind: vacuum, dust: true}
+    plan_kind: "{{ 'mop' if (plan | default('vacuum')) == 'mop' else 'vacuum' }}"
+    phases: >-
+      {{ [{'room': 8, 'kind': plan_kind, 'dust': plan_kind == 'vacuum'},
+          {'room': 9, 'kind': plan_kind, 'dust': plan_kind == 'vacuum'},
+          {'room': 13, 'kind': plan_kind, 'dust': plan_kind == 'vacuum'},
+          {'room': 11, 'kind': plan_kind, 'dust': plan_kind == 'vacuum'}] }}
   sequence:
     - if: "{{ states(st) not in ['charging', 'charged'] }}"
       then:
@@ -238,7 +248,7 @@ vacuum_livingroom_plan:
       data:
         notification_id: vacuum_livingroom
         title: 'Пылесос (гостиная): план выполнен'
-        message: 'Коридор, ванная, гостиная и кухня: уборка и протирка по плану, мусор сбрасывался после уборки.'
+        message: "{{ 'Коридор, ванная, гостиная и кухня: протирка полов.' if plan_kind == 'mop' else 'Коридор, ванная, гостиная и кухня: уборка пылесосом, мусор сбрасывался после каждой комнаты.' }}"
 
 
 # ── Robot vacuum H40 Bedroom (e160): two plans, started by the schedule at 09:00 / 19:00 or by hand ──
