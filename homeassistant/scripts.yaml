@@ -259,7 +259,7 @@ vacuum_livingroom_plan:
 # (button pressed only if it did not start by itself), every wait has a timeout, any failure stops the script
 # with an HA notification and ha-alerts reports a plan that did not finish.
 # Start by hand: action script.vacuum_bedroom_plan, data {plan: evening}  (optionally skip_phases: 1).
-# Room ids come from room_information (2026-10-16): 3 Bedroom, 5 Child's room, 6 Child's room 1, 7 Corridor.
+# Room ids come from room_information (re-read 2026-12-26 after the map was rebuilt, map_uid 3): 10 Bedroom (was 3), 5 Child's room, 6 Child's room 1, 7 Corridor.
 vacuum_bedroom_plan:
   alias: 'Vacuum Bedroom: morning (Silent) / evening (Turbo + mop Level3) plan'
   mode: single
@@ -291,10 +291,10 @@ vacuum_bedroom_plan:
     skip_n: "{{ skip_phases | default(0) | int(0) }}"
     plans:
       morning:
-        - {room: 3, kind: vacuum, suction: 'Silent', water: '', dust: true}
+        - {room: 10, kind: vacuum, suction: 'Silent', water: '', dust: true}
       evening:
-        - {room: 3, kind: vacuum, suction: 'Full Speed', water: '', dust: true}
-        - {room: 3, kind: mop, suction: '', water: 'Level3', dust: false}
+        - {room: 10, kind: vacuum, suction: 'Full Speed', water: '', dust: true}
+        - {room: 10, kind: mop, suction: '', water: 'Level3', dust: false}
     phases: "{{ plans[plan_name] }}"
   sequence:
     - if: "{{ states(st) not in ['charging', 'charged'] }}"
@@ -311,7 +311,7 @@ vacuum_bedroom_plan:
         sequence:
           - variables:
               kind: "{{ repeat.item.kind }}"
-              room_name: "{{ {3: 'Спальня'}[repeat.item.room] }}"
+              room_name: "{{ {10: 'Спальня'}[repeat.item.room] }}"
               phase: "{{ room_name }}, {{ 'уборка' if repeat.item.kind == 'vacuum' else 'протирка' }} ({{ plan_name }})"
               want_type: "{{ 'Sweep' if repeat.item.kind == 'vacuum' else 'Mop' }}"
               want_code: "{{ 1 if repeat.item.kind == 'vacuum' else 2 }}"
@@ -367,7 +367,7 @@ vacuum_bedroom_plan:
               entity_id: vacuum.xiaomi_ov51gl_e160_robot_cleaner
               siid: 2
               aiid: 16
-              params: ["[3]"]
+              params: ["[10]"]
           - wait_template: "{{ states(st) in ['sweeping', 'mopping', 'sweeping and mopping'] }}"
             timeout: '00:03:00'
             continue_on_timeout: true
