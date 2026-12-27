@@ -31,3 +31,4 @@
 2026-12-20 11:12 | minisserver | containers | kernel: - | apt: - | containers: homeassistant ghcr.io/home-assist, relay sha256:608ead88b4be, portal-schedules sha256:608ead88b4be, portal-gateway sha256:608ead88b4be | check: OK
 2026-12-22 03:32 | minisserver | apt | kernel: - | apt: sudo 1.9.16p2-3+deb13u5>1.9.16p2-3+deb13u8 | containers: - | check: OK
 2026-12-24 03:35 | minisserver | apt | kernel: - | apt: sudo 1.9.16p2-3+deb13u8>1.9.16p2-3+deb13u9 | containers: - | check: OK
+2026-12-27 11:09 | minisserver | containers | kernel: - | apt: - | containers: adguard-sync ghcr.io/bakito/adgu, immich-redis docker.io/valkey/va, relay sha256:8ecf205d1da0, portal-schedules sha256:8ecf205d1da0, portal-gateway sha256:8ecf205d1da0 | check: OK
