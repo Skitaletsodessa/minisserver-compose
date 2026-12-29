@@ -14,3 +14,6 @@ Same convention as `/srv/compose/host/` on the server.
 | (not mirrored) `/etc/sudoers.d/skit-nopasswd` | `skit NOPASSWD:ALL`, as on the server: the SSH key is the security boundary. Created by `cleanup-pi.sh` / `bootstrap-pi.sh`. |
 | (edited in place) `/boot/firmware/config.txt` | `dtparam=audio=off`, `camera_auto_detect=0`; I2C/SPI/1-wire left off (DC-UPS work is parked). |
 | `usr/local/bin/adguard-watch-origin` + `etc/systemd/system/adguard-watch-origin.{service,timer}` | Task 21 mutual watchdog: every minute the Pi checks that the server's AdGuard really answers; 3 failures -> one Telegram message, recovery -> one. Needs `/etc/piserver/telegram.env` (mode 600, **not in git**, installed by `deploy-pi.sh` from the server's existing bot credentials). |
+
+## 2026-12-29 (Task 41 R): the relay lives here now
+Files under `/srv/compose/pi/relay/` (deployed to `/opt/relay`, units in `/etc/systemd/system/`: `relay-firewall.service`, `relay-watch.service/.timer`, `cloudflared-relay.service`; see `pi/relay/README.md`). Also `/boot/firmware/cmdline.txt` got `cgroup_enable=memory cgroup_memory=1` (container memory limits; the Pi kernel disables the memory cgroup by default), `/usr/local/bin/cloudflared` (official armhf release, hash in the README), `/etc/relay/tunnel.env` (token, not in git).
