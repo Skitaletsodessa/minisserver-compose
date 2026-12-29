@@ -8,7 +8,7 @@ set -uo pipefail
 DEFAULTS=${DEFAULTS_FILE:-/etc/default/minis-auto-reboot}
 [ -r "$DEFAULTS" ] && { set -a; . "$DEFAULTS"; set +a; }        # NAME, PEER_DNS, NOTIFY (+ WATCH_* for the notifier); the tests pass DEFAULTS_FILE=/dev/null
 NAME=${NAME:-$(hostname)}
-PEER_DNS=${PEER_DNS:?PEER_DNS missing}
+PEER_DNS=${PEER_DNS-}   # empty = there is no other AdGuard to wait for (Task 41: the Pi is the only DNS, a restart is a one-minute gap at 04:30)
 NOTIFY=${NOTIFY:?NOTIFY missing}
 STATE_DIR=${STATE_DIR:-/var/lib/minis-auto-reboot}
 LATEST=${LATEST_HHMM:-0745}                                  # a late retry never reboots after this time of day (the 08:00 heartbeat and the first vacuum plan are close)
@@ -45,7 +45,7 @@ if [ "$DRY" != "1" ] && [ "$now" -gt "$LATEST" ]; then
   exit 0
 fi
 
-peer_ok() { dig @"$PEER_DNS" example.com +short +time=3 +tries=1 A 2>/dev/null | grep -qE '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; }
+peer_ok() { [ -z "$PEER_DNS" ] && return 0; dig @"$PEER_DNS" example.com +short +time=3 +tries=1 A 2>/dev/null | grep -qE '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; }
 if ! peer_ok; then
   sleep "${PEER_RETRY_WAIT:-20}"
   if ! peer_ok; then

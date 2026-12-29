@@ -1,0 +1,7 @@
+[Unit]
+Description=Check the Pi's own AdGuard Home really answers (Task 41, replaces the origin watch)
+
+[Service]
+Type=oneshot
+StateDirectory=adguard-watch-self
+ExecStart=/usr/local/bin/adguard-watch-self

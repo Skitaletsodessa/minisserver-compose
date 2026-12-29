@@ -18,9 +18,9 @@ import watchnotify  # noqa: E402
 
 # service, longest acceptable age in seconds (timer period x 3, rounded up; daily jobs 26-30 h, weekly 8 days)
 WATCHERS = [
-    ("adguard-watch.service", 180), ("adguard-watch-replica.service", 180), ("adguard-sync-watch.service", 180),
+    ("adguard-watch.service", 180), 
     ("pi-watch.service", 180), ("adguard-policy.service", 180),
-    ("adguard-parity.service", 900), ("disk-space-watch.service", 900), ("qbt-space-guard.service", 480),
+    ("disk-space-watch.service", 900), ("qbt-space-guard.service", 480),
     ("library-sort.service", 900), ("disk-error-watch.service", 3000), ("smart-change-watch.service", 12 * 3600),
     ("backup-freshness-watch.service", 30 * 3600), ("restic-backup.service", 30 * 3600),
     ("restic-backup-r2.service", 30 * 3600), ("pi-weekly.service", 8 * 24 * 3600), ("immich-release-watch.service", 30 * 3600),

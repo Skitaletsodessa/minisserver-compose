@@ -1,5 +1,5 @@
 NAME=piserver
-PEER_DNS=192.168.31.2
+PEER_DNS=   # none: the Pi is the only DNS (Task 41)
 NOTIFY="python3 /usr/local/lib/watchnotify.py"
 WATCH_ENV_FILE=/etc/piserver/telegram.env
 WATCH_STATE_DIR=/var/lib/minis-auto-reboot/alerts

@@ -17,3 +17,8 @@ Same convention as `/srv/compose/host/` on the server.
 
 ## 2026-12-29 (Task 41 R): the relay lives here now
 Files under `/srv/compose/pi/relay/` (deployed to `/opt/relay`, units in `/etc/systemd/system/`: `relay-firewall.service`, `relay-watch.service/.timer`, `cloudflared-relay.service`; see `pi/relay/README.md`). Also `/boot/firmware/cmdline.txt` got `cgroup_enable=memory cgroup_memory=1` (container memory limits; the Pi kernel disables the memory cgroup by default), `/usr/local/bin/cloudflared` (official armhf release, hash in the README), `/etc/relay/tunnel.env` (token, not in git).
+
+## 2026-12-29 (Task 41 C): the Pi is standalone
+- AdGuard on the Pi has NO clients, NO user rules (the child policy is gone from it); lists: AdGuard DNS, AdAway, Peter Lowe, URLHaus, Phishing Army; DoH upstreams Quad9 + Cloudflare; rewrite only `piserver.home...`; ratelimit whitelist only the router. Pre-change backup on the Pi: `/home/skit/adguard/conf/AdGuardHome.yaml.bak-task41` (root, 600). Redacted copy for Ivan: `docs/pi-adguard-standalone.yaml` in the docs repo.
+- `adguard-watch-origin` replaced by `adguard-watch-self` (checks the Pi's own AdGuard, 3 failures -> Telegram). `minis-auto-reboot` has `PEER_DNS=` empty (no other AdGuard to wait for; `reboot-if-needed.sh` accepts that). `pi-post-update-check` checks the relay + tunnel instead of the server. Admin password file: `/home/skit/adguard-admin-password.txt` (mode 600, on the Pi).
+- Still on the Pi, to remove in Phase D: the server's report key in `~skit/.ssh/authorized_keys` (forced command `pi-report`).

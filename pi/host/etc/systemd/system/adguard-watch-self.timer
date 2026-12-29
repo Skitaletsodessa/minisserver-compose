@@ -1,5 +1,5 @@
 [Unit]
-Description=Run the origin watch every minute
+Description=Run the self watch every minute
 
 [Timer]
 OnBootSec=2min

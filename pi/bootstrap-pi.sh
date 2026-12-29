@@ -59,11 +59,8 @@ for p in nftables fake-hwclock python3-yaml curl bind9-dnsutils unattended-upgra
   dpkg -s "$p" 2>/dev/null | grep -q '^Status: install ok installed' || { apt-get -y -qq install "$p" >/dev/null 2>&1; did "installed $p"; }
 done
 
-say "weekly report: forced-command key from the server (can run only pi-report)"
+say "weekly report key: removed in Task 41 (no server to pull it); pi-report stays for manual use"
 put usr/local/bin/pi-report 755
-pub=$(cat "$HERE/server-report-key.pub")
-line="restrict,command=\"/usr/local/bin/pi-report\" $pub"
-grep -qxF "$line" /home/skit/.ssh/authorized_keys || { echo "$line" >> /home/skit/.ssh/authorized_keys; did "report key authorized"; }
 
 say "SSH: key-only (validated before reload)"
 if put etc/ssh/sshd_config.d/10-piserver.conf 644; then sshd -t && systemctl reload ssh || { echo "FATAL sshd config"; exit 1; }; fi
@@ -97,12 +94,12 @@ cfg=/boot/firmware/config.txt
 grep -q '^dtparam=audio=on' "$cfg"       && { sed -i 's/^dtparam=audio=on/dtparam=audio=off/' "$cfg"; did "audio off"; }
 grep -q '^camera_auto_detect=1' "$cfg"   && { sed -i 's/^camera_auto_detect=1/camera_auto_detect=0/' "$cfg"; did "camera detect off"; }
 
-say "mutual DNS watchdog (the Pi checks the server's AdGuard)"
+say "self watchdog (Task 41: the Pi checks its own AdGuard)"
 put usr/local/lib/watchnotify.py 644      # shared alert helper (symlink to _system/lib in git; deploy-pi.sh dereferences it)
-put usr/local/bin/adguard-watch-origin 755
-put etc/systemd/system/adguard-watch-origin.service 644 && systemctl daemon-reload
-put etc/systemd/system/adguard-watch-origin.timer 644 && systemctl daemon-reload
-systemctl is-enabled adguard-watch-origin.timer >/dev/null 2>&1 || { systemctl enable --now adguard-watch-origin.timer >/dev/null 2>&1; did "enabled adguard-watch-origin.timer"; }
+put usr/local/bin/adguard-watch-self 755
+put etc/systemd/system/adguard-watch-self.service 644 && systemctl daemon-reload
+put etc/systemd/system/adguard-watch-self.timer 644 && systemctl daemon-reload
+systemctl is-enabled adguard-watch-self.timer >/dev/null 2>&1 || { systemctl enable --now adguard-watch-self.timer >/dev/null 2>&1; did "enabled adguard-watch-self.timer"; }
 
 say "Tailscale serve: AdGuard admin UI to the tailnet only (loopback :3000 behind tailscale)"
 if [ "$(tailscale status --json 2>/dev/null | grep -o '"BackendState": *"[A-Za-z]*"' | head -1 | cut -d'"' -f4)" = "Running" ]; then

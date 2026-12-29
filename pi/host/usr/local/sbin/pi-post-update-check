@@ -15,14 +15,17 @@ e=$(journalctl -k -b --no-pager 2>/dev/null | grep -ciE "mmc[0-9]*.*(error|timeo
 [ "$e" = 0 ] && ok "0 SD card errors in the kernel log" || fail "$e SD/filesystem error lines in the kernel log"
 u=$(df --output=pcent / | tail -1 | tr -d " %")
 [ "$u" -lt 85 ] && ok "root filesystem ${u}% used" || warn "root filesystem ${u}% used"
-echo "== AdGuard replica"
+echo "== AdGuard"
 docker ps --format "{{.Names}} {{.Status}}" | grep -q "^adguardhome Up" && ok "adguardhome container is up" || fail "adguardhome container is not up"
 r=$(dig +short +time=3 +tries=1 @192.168.31.5 example.com | head -1)
-[ -n "$r" ] && ok "the replica answers: $r" || fail "the replica gives no answer on 192.168.31.5"
+[ -n "$r" ] && ok "AdGuard answers: $r" || fail "AdGuard gives no answer on 192.168.31.5"
 b=$(dig +short +time=3 +tries=1 @192.168.31.5 doubleclick.net | head -1)
 [ "$b" = "0.0.0.0" ] && ok "a blocked name is sinkholed" || warn "blocked name answered: $b"
-r=$(dig +short +time=3 +tries=1 @192.168.31.2 example.com | head -1)
-[ -n "$r" ] && ok "the AdGuard on the server answers: $r" || warn "the AdGuard on the server gives no answer"
+echo "== relay (Task 41)"
+docker ps --format "{{.Names}} {{.Status}}" | grep -q "^relay Up" && ok "relay container is up" || fail "relay container is not up"
+curl -fsS -m5 http://127.0.0.1:18090/healthz >/dev/null && ok "relay answers /healthz" || fail "relay does not answer /healthz"
+curl -fsS -m5 http://127.0.0.1:20241/ready >/dev/null && ok "Cloudflare tunnel connected" || fail "Cloudflare tunnel not connected"
+nft list table inet relay_guard >/dev/null 2>&1 && ok "relay_guard firewall table present" || fail "relay_guard firewall table missing"
 echo "== tailnet"
 tailscale status >/dev/null 2>&1 && ok "tailscale is up" || fail "tailscale is not up"
 echo
