@@ -1,0 +1,22 @@
+# Task 41 R: the SAME Cloudflare tunnel as on the server, as a host binary (the official image has no 32-bit ARM build).
+# Outbound only; token in /etc/relay/tunnel.env (TUNNEL_TOKEN=..., mode 600). Metrics on loopback for relay-watch.
+[Unit]
+Description=cloudflared tunnel for relay.ivandeliver.email
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/relay/tunnel.env
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
+Restart=always
+RestartSec=5
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

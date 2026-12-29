@@ -1,0 +1,8 @@
+[Unit]
+Description=Telegram alerts for the fetch relay on the Pi (Task 41 R)
+
+[Service]
+Type=oneshot
+Environment=WATCH_ENV_FILE=/etc/piserver/telegram.env
+Environment=WATCH_STATE_DIR=/var/lib/relay-watch/alerts
+ExecStart=/opt/relay/relay-watch.py
